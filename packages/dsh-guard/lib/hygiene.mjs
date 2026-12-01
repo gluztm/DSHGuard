@@ -788,13 +788,13 @@ function buildDiagnosticSuggestion(text) {
     return '检测到模型提供商适配器配置异常，建议检查 llm-pi-ai 配置或通过「快照」页签恢复最近健康配置。';
   }
   if (/econnrefused|etimedout|timed out|timeout|mcp/i.test(text)) {
-    return '建议在「扩展」页签运行 MCP 回路连通性探测，或适当调高对应 MCP 服务器的 toolCallTimeoutMs。';
+    return '建议在「扩展」页签运行本地 MCP 探测，或适当调高对应 MCP 服务的超时时间。';
   }
   if (/enoent|cannot find module|module_not_found/i.test(text)) {
     return '建议检查「总览」中的断链诊断（可执行断链修复），并确认插件路径或工作区路径未被移动。';
   }
   if (/401|403|unauthorized|invalid.*key|api[-_ ]?key/i.test(text)) {
-    return '建议在「凭据与模型」页签确认对应环境变量钥匙已注入（盲写更新后重启生效）。';
+    return '建议在「模型」页签点击对应提供商的「设置密钥」重新写入（保存后重启生效）。';
   }
   if (/yaml|syntaxerror|parse/i.test(text)) {
     return '建议核查配置文件格式，必要时可在「快照」页签一键恢复最近可用配置快照。';
@@ -802,7 +802,7 @@ function buildDiagnosticSuggestion(text) {
   if (/eacces|eperm|permission/i.test(text)) {
     return '检测到文件权限或占用冲突，建议检查目标目录访问权限或避免多进程并发写入。';
   }
-  return '建议结合工作流切换至 Safe Mode 或查看最近配置变更与审计记录定位根因。';
+  return '建议结合工作场景切换至安全极简模式，或查看最近配置变更与审计记录排查原因。';
 }
 
 /**

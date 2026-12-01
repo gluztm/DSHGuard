@@ -1,28 +1,42 @@
 import {
+  BLUEPRINT_KIND,
+  BLUEPRINT_SCHEMA_VERSION,
+  BLUEPRINT_SECTIONS,
   BUILTIN_SCENES,
+  CACHE_RETENTION_VALUES,
+  DISABLED_MODEL_TAG,
   INSTALLER_URL,
   PACKAGE_VERSION,
   RELEASE_URL,
   REPO_URL,
+  SUPPORTED_PROTOCOLS,
   SYNC_SECTIONS,
+  THINKING_LEVELS,
+  applyBlueprintImport,
   applyScene,
   createSnapshot,
   deleteCustomScene,
   detectActiveProfile,
   discoverProfiles,
   executeStorageCleanup,
+  exportSanitizedBlueprint,
+  formatBaselineText,
+  formatBlueprintPlanText,
   formatContextAuditText,
   formatHealthText,
   formatLogRadarText,
   formatMcpProbeText,
   formatProfileDiffText,
+  formatRoutingText,
   formatScenesText,
   formatSnapshotsText,
   formatStorageHygieneText,
   inspectContextAudit,
   inspectHealth,
   inspectLogRadar,
+  inspectModelRouting,
   inspectProfileDiff,
+  inspectSecurityBaseline,
   inspectSkills,
   inspectSnapshots,
   inspectStorageHygiene,
@@ -32,7 +46,9 @@ import {
   locateGuardInstallation,
   normalizeProfileTarget,
   openGuard,
+  parsePiAiRoutingDoc,
   pinSnapshot,
+  planBlueprintImport,
   planStorageCleanup,
   previewSceneApply,
   probeMcpServers,
@@ -42,12 +58,16 @@ import {
   resolveDshHome,
   restoreRecycleBatch,
   restoreSnapshotConfig,
+  sanitizeUrlForDisplay,
   saveCustomScene,
   syncProfileSections,
+  toggleModelEntry,
   togglePatchEntry,
   toggleSkillVisibility,
+  tuneProviderRouting,
   updateMcpTimeout,
   upsertCredentialKey,
+  validateBlueprint,
   validateProfileName,
 } from './inspector.mjs'
 
@@ -169,7 +189,8 @@ function makeGetRoute(ctx, routePath, handler) {
   }
 }
 
-function makePostRoute(ctx, routePath, handler) {
+function makePostRoute(ctx, routePath, handler, options = {}) {
+  const maxBytes = Number(options.maxBytes) > 0 ? Number(options.maxBytes) : MAX_JSON_BYTES
   return {
     path: `${API_BASE}${routePath}`,
     handler: async (req, res) => {
@@ -181,7 +202,7 @@ function makePostRoute(ctx, routePath, handler) {
       }
       let body
       try {
-        body = await readJsonBody(req)
+        body = await readJsonBody(req, maxBytes)
       } catch (err) {
         sendJson(res, err && err.status ? err.status : 400, {
           ok: false,
@@ -232,6 +253,8 @@ function buildRouteTable(ctx, activeProfile = detectActiveProfile({ ctx })) {
           const snapshots = inspectSnapshots({ dshHome, target: hostProfile, limit: 25 })
           const customScenes = loadCustomScenes(dshHome)
           const radar = inspectLogRadar(dshHome, { hours: 24, maxGroups: 5 })
+          const routing = inspectModelRouting(dshHome, { target: hostProfile, ctx })
+          const baseline = inspectSecurityBaseline(dshHome, { target: hostProfile, ctx })
           sendJson(res, 200, {
             ok: true,
             version: PACKAGE_VERSION,
@@ -247,6 +270,13 @@ function buildRouteTable(ctx, activeProfile = detectActiveProfile({ ctx })) {
               errorCount: radar.errorCount,
               warnCount: radar.warnCount,
               uniqueCount: radar.uniqueCount,
+            },
+            routingSummary: routing.summary,
+            baselineSummary: {
+              posture: baseline.posture,
+              highCount: baseline.counts.high,
+              warnCount: baseline.counts.warn,
+              passCount: baseline.counts.pass,
             },
             health,
             snapshots,
@@ -439,6 +469,91 @@ function buildRouteTable(ctx, activeProfile = detectActiveProfile({ ctx })) {
       const maxGroups = searchParams.get('maxGroups') ? Number(searchParams.get('maxGroups')) : 25
       return inspectLogRadar(resolveDshHome(), { hours, maxGroups })
     }),
+
+    makeGetRoute(ctx, '/routing', async (searchParams) => {
+      const target = resolveRouteTarget(searchParams.get('target'), hostProfile)
+      if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
+      return inspectModelRouting(resolveDshHome(), { target, ctx })
+    }),
+
+    makePostRoute(ctx, '/routing/model-toggle', async (body) => {
+      const target = resolveRouteTarget(body.target, hostProfile)
+      if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
+      return toggleModelEntry(resolveDshHome(), {
+        target,
+        providerId: typeof body.providerId === 'string' ? body.providerId : '',
+        modelId: typeof body.modelId === 'string' ? body.modelId : '',
+        disabled: Boolean(body.disabled),
+        dryRun: body.dryRun === true,
+        ctx,
+      })
+    }),
+
+    makePostRoute(ctx, '/routing/tune', async (body) => {
+      const target = resolveRouteTarget(body.target, hostProfile)
+      if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
+      return tuneProviderRouting(resolveDshHome(), {
+        target,
+        providerId: typeof body.providerId === 'string' ? body.providerId : '',
+        reasoning: body.reasoning,
+        cacheRetention: body.cacheRetention,
+        dryRun: body.dryRun === true,
+        ctx,
+      })
+    }),
+
+    makeGetRoute(ctx, '/baseline', async (searchParams) => {
+      const raw = String(searchParams.get('target') || '').trim().toLowerCase()
+      const target = raw === 'all' ? 'all' : resolveRouteTarget(raw, hostProfile)
+      if (!target) return { ok: false, error: '仅支持 web、desktop 或 all' }
+      return inspectSecurityBaseline(resolveDshHome(), { target, ctx })
+    }),
+
+    makeGetRoute(ctx, '/blueprint/export', async (searchParams) => {
+      const target = resolveRouteTarget(searchParams.get('target'), hostProfile)
+      if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
+      const saveToFile = searchParams.get('save') === '1' || searchParams.get('save') === 'true'
+      return exportSanitizedBlueprint(resolveDshHome(), { target, saveToFile, ctx })
+    }),
+
+    makePostRoute(
+      ctx,
+      '/blueprint/preview',
+      async (body) => {
+        const target = resolveRouteTarget(body.target, hostProfile)
+        if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
+        const sections = Array.isArray(body.sections)
+          ? body.sections.filter((s) => BLUEPRINT_SECTIONS.includes(s))
+          : undefined
+        return planBlueprintImport(resolveDshHome(), body.blueprint, {
+          target,
+          sections,
+          overwrite: body.overwrite === true,
+          ctx,
+        })
+      },
+      { maxBytes: 262144 },
+    ),
+
+    makePostRoute(
+      ctx,
+      '/blueprint/import',
+      async (body) => {
+        const target = resolveRouteTarget(body.target, hostProfile)
+        if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
+        const sections = Array.isArray(body.sections)
+          ? body.sections.filter((s) => BLUEPRINT_SECTIONS.includes(s))
+          : undefined
+        return applyBlueprintImport(resolveDshHome(), body.blueprint, {
+          target,
+          sections,
+          overwrite: body.overwrite === true,
+          dryRun: body.dryRun === true,
+          ctx,
+        })
+      },
+      { maxBytes: 262144 },
+    ),
   ]
 }
 
@@ -953,6 +1068,247 @@ function buildToolDefinitions(ctx, activeProfile = detectActiveProfile({ ctx }))
         }
       },
     }),
+    defineTool({
+      name: 'dsh_guard_model_routing',
+      description:
+        'Keyless LLM routing health matrix & lossless tuning for llm-pi-ai: inspect protocol/baseURL health & orphan credential keys, '
+        + 'toggle an individual model via reversible in-place comments, or tune provider reasoning & cacheRetention (auto-snapshot before L2 writes).',
+      parameters: {
+        action: {
+          type: 'string',
+          enum: ['inspect', 'toggle-model', 'tune'],
+          description: 'Operation mode (default: inspect).',
+        },
+        target: {
+          type: 'string',
+          enum: ['web', 'desktop'],
+          description: 'Target profile ("web" or "desktop"). Defaults to active track.',
+        },
+        providerId: {
+          type: 'string',
+          description: 'Provider route ID when action="toggle-model" or "tune".',
+        },
+        modelId: {
+          type: 'string',
+          description: 'Model ID when action="toggle-model".',
+        },
+        disabled: {
+          type: 'boolean',
+          description: 'Set true to disable or false to enable when action="toggle-model".',
+        },
+        reasoning: {
+          type: 'string',
+          description: 'Reasoning level (off|minimal|low|medium|high|xhigh|max|default) when action="tune".',
+        },
+        cacheRetention: {
+          type: 'string',
+          description: 'Prompt cache retention (none|short|long|default) when action="tune".',
+        },
+        dryRun: {
+          type: 'boolean',
+          description: 'When true, preview changes without writing disk.',
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            ok: { type: 'boolean', required: true },
+            providerCount: { type: 'integer', required: true },
+            activeModels: { type: 'integer', required: true },
+            orphanCredentialCount: { type: 'integer', required: true },
+            summary: { type: 'string', required: true },
+          },
+        },
+        render: (_args, value) => [{ type: 'text', text: value.summary }],
+      },
+      async execute(args = {}) {
+        const dshHome = resolveDshHome()
+        const t = normalizeProfileTarget(args.target) || hostProfile
+        const act = String(args.action || 'inspect').trim().toLowerCase()
+        if (act === 'toggle-model') {
+          const res = toggleModelEntry(dshHome, {
+            target: t,
+            providerId: args.providerId,
+            modelId: args.modelId,
+            disabled: Boolean(args.disabled),
+            dryRun: args.dryRun === true,
+            ctx,
+          })
+          const matrix = inspectModelRouting(dshHome, { target: t, ctx })
+          return {
+            ok: Boolean(res.ok),
+            providerCount: matrix.summary.providerCount,
+            activeModels: matrix.summary.activeModels,
+            orphanCredentialCount: matrix.summary.orphanCredentialCount,
+            summary: res.ok ? (res.restartHint || res.message) : (res.error || '切换模型失败'),
+          }
+        }
+        if (act === 'tune') {
+          const res = tuneProviderRouting(dshHome, {
+            target: t,
+            providerId: args.providerId,
+            reasoning: args.reasoning,
+            cacheRetention: args.cacheRetention,
+            dryRun: args.dryRun === true,
+            ctx,
+          })
+          const matrix = inspectModelRouting(dshHome, { target: t, ctx })
+          return {
+            ok: Boolean(res.ok),
+            providerCount: matrix.summary.providerCount,
+            activeModels: matrix.summary.activeModels,
+            orphanCredentialCount: matrix.summary.orphanCredentialCount,
+            summary: res.ok ? (res.restartHint || res.message) : (res.error || '路由微调失败'),
+          }
+        }
+        const report = inspectModelRouting(dshHome, { target: t, ctx })
+        return {
+          ok: Boolean(report.ok),
+          providerCount: report.summary.providerCount,
+          activeModels: report.summary.activeModels,
+          orphanCredentialCount: report.summary.orphanCredentialCount,
+          summary: formatRoutingText(report),
+        }
+      },
+    }),
+
+    defineTool({
+      name: 'dsh_guard_security_baseline',
+      description:
+        'Read-only L0 security baseline audit of DSH profiles: checks permission presets (sandbox & approval), developer flags, '
+        + 'network/bridge exposure, and credential file posture without reading secret values.',
+      parameters: {
+        target: {
+          type: 'string',
+          enum: ['web', 'desktop', 'all'],
+          description: 'Profile scope ("web", "desktop", or "all"). Defaults to active runtime track.',
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            ok: { type: 'boolean', required: true },
+            posture: { type: 'string', required: true },
+            highCount: { type: 'integer', required: true },
+            warnCount: { type: 'integer', required: true },
+            summary: { type: 'string', required: true },
+          },
+        },
+        render: (_args, value) => [{ type: 'text', text: value.summary }],
+      },
+      async execute(args = {}) {
+        const raw = String(args.target || '').trim().toLowerCase()
+        const t = raw === 'all' ? 'all' : normalizeProfileTarget(raw) || hostProfile
+        const report = inspectSecurityBaseline(resolveDshHome(), { target: t, ctx })
+        return {
+          ok: Boolean(report.ok),
+          posture: report.posture,
+          highCount: report.counts.high,
+          warnCount: report.counts.warn,
+          summary: formatBaselineText(report),
+        }
+      },
+    }),
+
+    defineTool({
+      name: 'dsh_guard_blueprint',
+      description:
+        'Export a zero-secret sanitized environment blueprint (providers, MCP templates, permissions, skills, deps) '
+        + 'or run guided dry-run preview / transactional import into a DSH profile.',
+      parameters: {
+        action: {
+          type: 'string',
+          enum: ['export', 'preview', 'import'],
+          description: 'Blueprint action (default: export).',
+        },
+        target: {
+          type: 'string',
+          enum: ['web', 'desktop'],
+          description: 'Target profile ("web" or "desktop"). Defaults to active track.',
+        },
+        saveToFile: {
+          type: 'boolean',
+          description: 'When action="export", optionally persist blueprint JSON under ~/.dsh/guard-state/blueprints.',
+        },
+        blueprintJson: {
+          type: 'string',
+          description: 'Sanitized blueprint JSON string required when action="preview" or "import".',
+        },
+        sections: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional section filter from providers, mcp-servers, permissions, skills.',
+        },
+        overwrite: {
+          type: 'boolean',
+          description: 'Whether to overwrite existing matching entries during preview/import.',
+        },
+        dryRun: {
+          type: 'boolean',
+          description: 'When action="import", preview changes without writing disk.',
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            ok: { type: 'boolean', required: true },
+            action: { type: 'string', required: true },
+            totalChanges: { type: 'integer', required: true },
+            summary: { type: 'string', required: true },
+          },
+        },
+        render: (_args, value) => [{ type: 'text', text: value.summary }],
+      },
+      async execute(args = {}) {
+        const dshHome = resolveDshHome()
+        const t = normalizeProfileTarget(args.target) || hostProfile
+        const act = String(args.action || 'export').trim().toLowerCase()
+        if (act === 'preview' || act === 'import') {
+          let parsed
+          try {
+            parsed = JSON.parse(String(args.blueprintJson || ''))
+          } catch {
+            return { ok: false, action: act, totalChanges: 0, summary: 'blueprintJson 不是合法的 JSON 字符串' }
+          }
+          const sections = Array.isArray(args.sections)
+            ? args.sections.filter((s) => BLUEPRINT_SECTIONS.includes(s))
+            : undefined
+          const res =
+            act === 'preview'
+              ? planBlueprintImport(dshHome, parsed, { target: t, sections, overwrite: args.overwrite === true, ctx })
+              : applyBlueprintImport(dshHome, parsed, {
+                  target: t,
+                  sections,
+                  overwrite: args.overwrite === true,
+                  dryRun: args.dryRun === true,
+                  ctx,
+                })
+          return {
+            ok: Boolean(res.ok),
+            action: act,
+            totalChanges: Number(res.totalChanges || 0),
+            summary: res.ok ? (res.restartHint || formatBlueprintPlanText(res)) : (res.error || '蓝图操作失败'),
+          }
+        }
+        const res = exportSanitizedBlueprint(dshHome, {
+          target: t,
+          saveToFile: args.saveToFile === true,
+          ctx,
+        })
+        return {
+          ok: Boolean(res.ok),
+          action: 'export',
+          totalChanges: 0,
+          summary: res.ok ? JSON.stringify(res.blueprint, null, 2) : (res.error || '导出蓝图失败'),
+        }
+      },
+    }),
   ]
 }
 
@@ -977,8 +1333,8 @@ export function apply(ctx) {
   ctx.inject(['commands'], (cmdCtx) => {
     const dispose = cmdCtx.commands.register({
       name: 'guard',
-      description: 'DSH 守护伴生命令：/guard [status|context|mcp|scenes|diff|storage|logs|snapshots|backup|open]',
-      input: { hint: '[status|context|mcp|scenes|diff|storage|logs|snapshots|backup|open]' },
+      description: 'DSH 守护伴生命令：/guard [status|context|mcp|scenes|diff|storage|logs|routing|baseline|blueprint|snapshots|backup|open]',
+      input: { hint: '[status|context|mcp|scenes|diff|storage|logs|routing|baseline|blueprint|snapshots|backup|open]' },
       async handler(invocation) {
         const raw = String((invocation && invocation.rawInput) || '').trim()
         const parts = raw ? raw.split(/\s+/) : []
@@ -1027,6 +1383,27 @@ export function apply(ctx) {
           const hours = parts[1] && Number.isFinite(Number(parts[1])) ? Number(parts[1]) : 168
           return { kind: 'success', text: formatLogRadarText(inspectLogRadar(resolveDshHome(), { hours })) }
         }
+        if (sub === 'routing' || sub === 'models') {
+          const target = normalizeProfileTarget(parts[1]) || activeProfile
+          return { kind: 'success', text: formatRoutingText(inspectModelRouting(resolveDshHome(), { target, ctx })) }
+        }
+        if (sub === 'baseline' || sub === 'sec' || sub === 'security') {
+          const rawT = (parts[1] || '').toLowerCase()
+          const target = rawT === 'all' ? 'all' : normalizeProfileTarget(rawT) || activeProfile
+          return { kind: 'success', text: formatBaselineText(inspectSecurityBaseline(resolveDshHome(), { target, ctx })) }
+        }
+        if (sub === 'blueprint' || sub === 'bp') {
+          const saveMode = (parts[1] || '').toLowerCase() === 'save'
+          const target = normalizeProfileTarget(saveMode ? parts[2] : parts[1]) || activeProfile
+          const res = exportSanitizedBlueprint(resolveDshHome(), { target, saveToFile: saveMode, ctx })
+          if (!res.ok) return { kind: 'error', text: res.error || '蓝图导出失败' }
+          return {
+            kind: 'success',
+            text: saveMode
+              ? `已导出脱敏蓝图 (${target}): ${res.blueprint.providers.length} 提供商 · ${res.blueprint.mcpServers.length} MCP · SHA256=${res.blueprint.integritySha256.slice(0, 12)}`
+              : `脱敏蓝图摘要 (${target}): 提供商 ${res.blueprint.providers.length} · MCP ${res.blueprint.mcpServers.length} · 技能 ${res.blueprint.skills.length} · 所需凭据键 ${res.blueprint.requiredEnvKeys.length}`,
+          }
+        }
         if (sub === 'snapshots' || sub === 'snap') {
           return { kind: 'success', text: formatSnapshotsText(inspectSnapshots({ target: activeProfile })) }
         }
@@ -1068,26 +1445,40 @@ export function apply(ctx) {
 export {
   apply as default,
   name,
+  BLUEPRINT_KIND,
+  BLUEPRINT_SCHEMA_VERSION,
+  BLUEPRINT_SECTIONS,
   BUILTIN_SCENES,
+  CACHE_RETENTION_VALUES,
+  DISABLED_MODEL_TAG,
+  SUPPORTED_PROTOCOLS,
   SYNC_SECTIONS,
+  THINKING_LEVELS,
+  applyBlueprintImport,
   applyScene,
   createSnapshot,
   deleteCustomScene,
   detectActiveProfile,
   discoverProfiles,
   executeStorageCleanup,
+  exportSanitizedBlueprint,
+  formatBaselineText,
+  formatBlueprintPlanText,
   formatContextAuditText,
   formatHealthText,
   formatLogRadarText,
   formatMcpProbeText,
   formatProfileDiffText,
+  formatRoutingText,
   formatScenesText,
   formatSnapshotsText,
   formatStorageHygieneText,
   inspectContextAudit,
   inspectHealth,
   inspectLogRadar,
+  inspectModelRouting,
   inspectProfileDiff,
+  inspectSecurityBaseline,
   inspectSkills,
   inspectSnapshots,
   inspectStorageHygiene,
@@ -1097,7 +1488,9 @@ export {
   locateGuardInstallation,
   normalizeProfileTarget,
   openGuard,
+  parsePiAiRoutingDoc,
   pinSnapshot,
+  planBlueprintImport,
   planStorageCleanup,
   previewSceneApply,
   probeMcpServers,
@@ -1106,11 +1499,15 @@ export {
   repairBrokenModuleLinks,
   restoreRecycleBatch,
   restoreSnapshotConfig,
+  sanitizeUrlForDisplay,
   saveCustomScene,
   syncProfileSections,
+  toggleModelEntry,
   togglePatchEntry,
   toggleSkillVisibility,
+  tuneProviderRouting,
   updateMcpTimeout,
   upsertCredentialKey,
+  validateBlueprint,
   validateProfileName,
 }

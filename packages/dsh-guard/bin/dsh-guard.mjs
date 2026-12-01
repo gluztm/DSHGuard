@@ -1,27 +1,37 @@
 #!/usr/bin/env node
+import fs from 'node:fs'
+import path from 'node:path'
 import {
   PACKAGE_VERSION,
+  applyBlueprintImport,
   applyScene,
   createSnapshot,
   detectActiveProfile,
   executeStorageCleanup,
+  exportSanitizedBlueprint,
+  formatBaselineText,
+  formatBlueprintPlanText,
   formatContextAuditText,
   formatHealthText,
   formatLogRadarText,
   formatMcpProbeText,
   formatProfileDiffText,
+  formatRoutingText,
   formatScenesText,
   formatSnapshotsText,
   formatStorageHygieneText,
   inspectContextAudit,
   inspectHealth,
   inspectLogRadar,
+  inspectModelRouting,
   inspectProfileDiff,
+  inspectSecurityBaseline,
   inspectSnapshots,
   inspectStorageHygiene,
   listScenes,
   normalizeProfileTarget,
   openGuard,
+  planBlueprintImport,
   previewSceneApply,
   probeMcpServers,
   readAuditLog,
@@ -29,6 +39,8 @@ import {
   resolveDshHome,
   restoreRecycleBatch,
   syncProfileSections,
+  toggleModelEntry,
+  tuneProviderRouting,
 } from '../lib/inspector.mjs'
 
 function parseArgs(argv) {
@@ -39,12 +51,21 @@ function parseArgs(argv) {
     dryRun: false,
     sync: false,
     recycle: false,
+    overwrite: false,
     target: '',
     diffSource: '',
     diffTarget: '',
     applySceneId: '',
     previewSceneId: '',
     restoreBatchId: '',
+    toggleModel: '',
+    toggleDisabled: null,
+    tuneProvider: '',
+    reasoning: undefined,
+    cacheRetention: undefined,
+    blueprintAction: '',
+    outFile: '',
+    inFile: '',
     buckets: [],
     sections: [],
     hours: 168,
@@ -67,8 +88,38 @@ function parseArgs(argv) {
       opts.sync = true
     } else if (arg === '--recycle') {
       opts.recycle = true
+    } else if (arg === '--overwrite') {
+      opts.overwrite = true
+    } else if (arg === '--disabled') {
+      opts.toggleDisabled = true
+    } else if (arg === '--enabled') {
+      opts.toggleDisabled = false
     } else if (arg === '-h' || arg === '--help') {
       opts.help = true
+    } else if (arg === '--toggle' && i + 1 < argv.length) {
+      opts.toggleModel = argv[++i]
+    } else if (arg.startsWith('--toggle=')) {
+      opts.toggleModel = arg.slice('--toggle='.length)
+    } else if (arg === '--tune' && i + 1 < argv.length) {
+      opts.tuneProvider = argv[++i]
+    } else if (arg.startsWith('--tune=')) {
+      opts.tuneProvider = arg.slice('--tune='.length)
+    } else if (arg === '--reasoning' && i + 1 < argv.length) {
+      opts.reasoning = argv[++i]
+    } else if (arg.startsWith('--reasoning=')) {
+      opts.reasoning = arg.slice('--reasoning='.length)
+    } else if (arg === '--cache' && i + 1 < argv.length) {
+      opts.cacheRetention = argv[++i]
+    } else if (arg.startsWith('--cache=')) {
+      opts.cacheRetention = arg.slice('--cache='.length)
+    } else if (arg === '--out' && i + 1 < argv.length) {
+      opts.outFile = argv[++i]
+    } else if (arg.startsWith('--out=')) {
+      opts.outFile = arg.slice('--out='.length)
+    } else if (arg === '--in' && i + 1 < argv.length) {
+      opts.inFile = argv[++i]
+    } else if (arg.startsWith('--in=')) {
+      opts.inFile = arg.slice('--in='.length)
     } else if (arg === '--target' && i + 1 < argv.length) {
       opts.target = argv[++i]
     } else if (arg.startsWith('--target=')) {
@@ -126,13 +177,18 @@ function parseArgs(argv) {
       opts.command === 'repair' ||
       opts.command === 'context' ||
       opts.command === 'mcp-probe' ||
-      opts.command === 'scenes')
+      opts.command === 'scenes' ||
+      opts.command === 'routing' ||
+      opts.command === 'baseline')
   ) {
     opts.target = positionals[1]
   }
   if (opts.command === 'diff') {
     if (positionals[1]) opts.diffSource = positionals[1]
     if (positionals[2]) opts.diffTarget = positionals[2]
+  }
+  if (opts.command === 'blueprint' || opts.command === 'bp') {
+    if (positionals[1]) opts.blueprintAction = positionals[1].toLowerCase()
   }
   return opts
 }
@@ -156,6 +212,9 @@ function printHelp() {
       '  dsh-guard diff [desktop|web] [web|desktop] [--sections s1,s2] [--sync] [--dry-run] [--json]',
       '  dsh-guard storage [--recycle --buckets cache,profile-bak --min-age N | --restore ID] [--dry-run] [--json]',
       '  dsh-guard logs [--hours N] [--limit N] [--dsh-home PATH] [--json]',
+      '  dsh-guard routing [--target desktop|web] [--toggle prov/model --disabled|--enabled] [--tune prov --reasoning LVL --cache MODE] [--dry-run] [--json]',
+      '  dsh-guard baseline [--target desktop|web|all] [--dsh-home PATH] [--json]',
+      '  dsh-guard blueprint [export|preview|import] [--target desktop|web] [--out FILE | --in FILE] [--sections s1,s2] [--overwrite] [--dry-run] [--json]',
       '  dsh-guard snapshots [--target desktop|web] [--limit N] [--json]',
       '  dsh-guard backup [desktop|web] [--dsh-home PATH] [--json]',
       '  dsh-guard repair [desktop|web] [--dsh-home PATH] [--json]',
@@ -271,6 +330,91 @@ async function main() {
   if (opts.command === 'logs' || opts.command === 'radar') {
     const report = inspectLogRadar(dshHome, { hours: opts.hours, maxGroups: opts.limit })
     console.log(opts.json ? JSON.stringify(report, null, 2) : formatLogRadarText(report))
+    return
+  }
+
+  if (opts.command === 'routing' || opts.command === 'models') {
+    if (opts.toggleModel) {
+      const slashIdx = opts.toggleModel.indexOf('/')
+      const providerId = slashIdx > 0 ? opts.toggleModel.slice(0, slashIdx) : ''
+      const modelId = slashIdx > 0 ? opts.toggleModel.slice(slashIdx + 1) : ''
+      const disabled = opts.toggleDisabled !== null ? opts.toggleDisabled : true
+      const res = toggleModelEntry(dshHome, {
+        target: activeTarget,
+        providerId,
+        modelId,
+        disabled,
+        dryRun: opts.dryRun,
+      })
+      console.log(opts.json ? JSON.stringify(res, null, 2) : res.ok ? (res.restartHint || res.message) : res.error)
+      if (!res.ok) process.exitCode = 1
+      return
+    }
+    if (opts.tuneProvider) {
+      const res = tuneProviderRouting(dshHome, {
+        target: activeTarget,
+        providerId: opts.tuneProvider,
+        reasoning: opts.reasoning,
+        cacheRetention: opts.cacheRetention,
+        dryRun: opts.dryRun,
+      })
+      console.log(opts.json ? JSON.stringify(res, null, 2) : res.ok ? (res.restartHint || res.message) : res.error)
+      if (!res.ok) process.exitCode = 1
+      return
+    }
+    const report = inspectModelRouting(dshHome, { target: activeTarget })
+    console.log(opts.json ? JSON.stringify(report, null, 2) : formatRoutingText(report))
+    return
+  }
+
+  if (opts.command === 'baseline' || opts.command === 'sec' || opts.command === 'security') {
+    const rawT = String(opts.target || '').trim().toLowerCase()
+    const baseTarget = rawT === 'all' ? 'all' : activeTarget
+    const report = inspectSecurityBaseline(dshHome, { target: baseTarget })
+    console.log(opts.json ? JSON.stringify(report, null, 2) : formatBaselineText(report))
+    return
+  }
+
+  if (opts.command === 'blueprint' || opts.command === 'bp') {
+    const act = opts.blueprintAction || 'export'
+    if (act === 'preview' || act === 'import') {
+      if (!opts.inFile) {
+        console.error('请通过 --in FILE 指定脱敏蓝图 JSON 文件路径')
+        process.exitCode = 1
+        return
+      }
+      const blueprint = JSON.parse(fs.readFileSync(path.resolve(opts.inFile), 'utf8'))
+      const sections = opts.sections.length > 0 ? opts.sections : undefined
+      const res =
+        act === 'preview'
+          ? planBlueprintImport(dshHome, blueprint, { target: activeTarget, sections, overwrite: opts.overwrite })
+          : applyBlueprintImport(dshHome, blueprint, {
+              target: activeTarget,
+              sections,
+              overwrite: opts.overwrite,
+              dryRun: opts.dryRun,
+            })
+      console.log(opts.json ? JSON.stringify(res, null, 2) : res.ok ? (res.restartHint || formatBlueprintPlanText(res)) : res.error)
+      if (!res.ok) process.exitCode = 1
+      return
+    }
+    const res = exportSanitizedBlueprint(dshHome, {
+      target: activeTarget,
+      saveToFile: Boolean(opts.outFile),
+      outPath: opts.outFile || undefined,
+    })
+    if (!res.ok) {
+      console.log(opts.json ? JSON.stringify(res, null, 2) : res.error)
+      process.exitCode = 1
+      return
+    }
+    console.log(
+      opts.json
+        ? JSON.stringify(res.blueprint, null, 2)
+        : res.savedPath
+          ? `已导出脱敏蓝图至 ${res.savedPath} (${res.blueprint.providers.length} 提供商, ${res.blueprint.mcpServers.length} MCP)`
+          : JSON.stringify(res.blueprint, null, 2),
+    )
     return
   }
 

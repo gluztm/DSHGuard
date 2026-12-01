@@ -14,10 +14,11 @@ window.__ModuleLoader__.load({
 
     const SIDE_ID = 'dsh-guard'
     const API_BASE = 'api/dsh-guard'
-    const STYLE_ID = 'dsh-guard-panel-styles-v250'
-    const VERSION = '2.5.0'
+    const STYLE_ID = 'dsh-guard-panel-styles-v261'
+    const VERSION = '2.6.0'
     const DESKTOP_VERSION = '2.4.3'
     const REPO_FALLBACK = 'https://github.com/gluztm/DSHGuard'
+    const RELEASES_ALL_URL = 'https://github.com/gluztm/DSHGuard/releases'
     const RELEASE_FALLBACK = `https://github.com/gluztm/DSHGuard/releases/tag/${DESKTOP_VERSION}`
     const INSTALLER_FALLBACK = `https://github.com/gluztm/DSHGuard/releases/download/${DESKTOP_VERSION}/DSHGuard-Setup-${DESKTOP_VERSION}.exe`
 
@@ -34,8 +35,8 @@ window.__ModuleLoader__.load({
     const COPY = {
       zh: {
         brand: 'DSH 守护伴生',
-        subtitle: '运行时底座 · 扩展 · 上下文 · 凭据 · 快照',
-        guideDesc: '自动识别当前宿主（桌面端 / Web 端），内置依赖自愈、插件/MCP 启停与探活、上下文与 Skills 治理、单向写 .credentials.yaml 与本地快照置顶回滚。',
+        subtitle: '运行时底座 · 模型路由 · 安全基线 · 蓝图 · 快照',
+        guideDesc: '自动识别当前宿主（桌面端 / Web 端），内置依赖自愈、插件/MCP 启停与探活、无密钥模型路由健康矩阵、安全基线与脱敏蓝图迁移、上下文治理及快照回滚。',
         versionPill: `v${VERSION}`,
         refresh: '刷新',
         refreshing: '同步中',
@@ -50,7 +51,7 @@ window.__ModuleLoader__.load({
         tabOverview: '总览',
         tabPlugins: '扩展',
         tabContext: '上下文',
-        tabCreds: '凭据',
+        tabCreds: '模型',
         tabOps: '维护',
         tabSnapshots: '快照',
         kpiHealth: '配置健康',
@@ -126,8 +127,10 @@ window.__ModuleLoader__.load({
         setKeyBtn: '设置密钥',
         updateKeyBtn: '更新密钥',
         cancelBtn: '取消',
-        keyPlaceholder: '输入 API Key（单向盲写，保存后立即清空，绝不回显）',
-        writeKeyBtn: '写入 .credentials.yaml',
+        closeBtn: '收起',
+        dismissBtn: '关闭',
+        keyPlaceholder: '输入 API Key（单向写入，保存即清空，绝不回显）',
+        writeKeyBtn: '保存密钥',
         writingKeyBtn: '写入中…',
         addKeyToggle: '+ 新增自定义环境变量密钥',
         presetSelectPlaceholder: '常用平台预设（可选自动填入键名）…',
@@ -202,11 +205,95 @@ window.__ModuleLoader__.load({
         boundaryOpsSummary: '维护边界说明：为什么全量崩溃现场抓取与运行时二进制升级不在此运行？',
         boundaryOpsP1: '清理操作严格限定在 DSH Home 标准数据分区，所有文件仅移动至 guard-recycle 并自动跳过凭据与置顶快照，绝不触发不可逆删除或触及 node_modules。',
         boundaryOpsP2: '日志雷达固定只读取文件末尾 256 KB 并实时脱敏；跨进程强制重启或 Windows 注册表/系统级深度维护仍由独立原生桌面端负责。',
+        overviewPhase3Title: '模型路由与安全基线速览',
+        overviewRoutingLine: (prov, act, tot, orph) => `提供商 ${prov} · 活跃模型 ${act}/${tot} · 闲置凭据 ${orph}`,
+        overviewBaselineLine: (postureLabel, high, warn) => `安全态势：${postureLabel} · 高危 ${high} · 警告 ${warn}`,
+        quickGoModels: '模型路由与凭据',
+        quickGoOps: '基线与蓝图迁移',
+        routingHealthOk: '健康',
+        routingHealthWarn: '告警',
+        routingHealthError: '异常',
+        routingTuneBtn: '路由微调',
+        routingCloseTuneBtn: '收起微调',
+        routingModelsBtn: '模型列表',
+        routingHideModelsBtn: '收起模型',
+        routingSaveTuneBtn: '保存微调',
+        routingReasoningLabel: '思考深度 (reasoning)',
+        routingCacheLabel: '提示词缓存 (cacheRetention)',
+        routingDefaultOption: '(沿用模型默认)',
+        routingModelsEmpty: '未显式声明模型列表（沿用内置目录）。',
+        routingOrphanTag: '未引用',
+        routingOrphanHint: (n) => `检测到 ${n} 个当前未在配置中使用的凭据键（仅键名提醒）`,
+        opsBaselineTitle: '宿主安全基线体检',
+        opsBaselineSub: '只读审计权限预设、开发者开关、外连桥接与凭据文件形态（绝不读取密钥内容）。',
+        opsBaselineRescanBtn: '重新审计',
+        opsBaselinePassToggle: (n) => `查看 ${n} 项通过与信息项`,
+        opsBlueprintTitle: '脱敏环境蓝图 (Sanitized Blueprint)',
+        opsBlueprintSub: '一键导出零密钥、零本机路径的纯结构化环境配方，或引导预检与事务导入。',
+        opsBlueprintExportBtn: '下载 JSON',
+        opsBlueprintCopyBtn: '复制 JSON',
+        opsBlueprintSaveBtn: '保存到本机蓝图库',
+        opsBlueprintImportToggle: '导入蓝图',
+        opsBlueprintCloseImport: '收起导入',
+        opsBlueprintPastePlaceholder: '粘贴脱敏环境蓝图 JSON（或点击下方选择文件）…',
+        opsBlueprintOverwrite: '覆盖同名现有条目',
+        opsBlueprintPreviewBtn: '预检差异',
+        opsBlueprintApplyBtn: '确认导入（先快照）',
+        opsBlueprintFileBtn: '选择 JSON 文件',
+        postureHardened: '严格受控',
+        postureBalanced: '均衡稳健',
+        posturePermissive: '偏宽松',
+        postureReviewNeeded: '建议核查',
+        sevHigh: '高危',
+        sevWarn: '警告',
+        sevInfo: '提示',
+        sevPass: '通过',
+        catPermissions: '权限',
+        catDeveloper: '开发者',
+        catNetwork: '网络',
+        catCredentials: '凭据',
+        secProviders: '模型路由',
+        secMcp: 'MCP 工具',
+        secPermissions: '权限预设',
+        secSkills: '技能开关',
+        safetySafe: '安全可清',
+        safetyCaution: '谨慎清理',
+        safetyProtected: '永久保护',
+        filesUnit: (n) => `${n} 文件`,
+        loadFailedTitle: '暂时未能连上伴生后端服务',
+        loadFailedHint: (err) => `当前服务接口未就绪或已被拦截（${err}），请确认 DSH 宿主运行正常后点击重试。`,
+        mcpProbeDone: (a, u) => `MCP 探测完成：启用 ${a} 台 · 异常 ${u} 台`,
+        sceneAppliedToast: (id) => `已切换场景 ${id}（建议重启 DSH 生效）`,
+        sceneSavedToast: (name) => `已保存自定义场景「${name}」`,
+        sceneDeletedToast: (id) => `已删除自定义场景 ${id}`,
+        bpDownloadedToast: (t) => `已下载 ${t === 'desktop' ? '桌面端' : 'Web 端'} 脱敏环境蓝图 JSON`,
+        bpCopiedToast: (t) => `已复制 ${t === 'desktop' ? '桌面端' : 'Web 端'} 脱敏环境蓝图到剪贴板`,
+        bpCopiedFallbackToast: (t) => `当前环境限制剪贴板写入，已将 ${t === 'desktop' ? '桌面端' : 'Web 端'} 蓝图填入下方文本框方便复制`,
+        bpSavedToast: (n, sha) => `已保存脱敏蓝图（${n} 个提供商，校验 ${sha}）`,
+        bpPreviewFailedToast: '蓝图格式或安全校验未通过',
+        bpImportFailedToast: '蓝图导入失败',
+        bpPreHeader: (targetLabel, total) => `预检完成（目标：${targetLabel}）· 预计变更 ${total} 项`,
+        bpPreDetail: (pAdd, pUpd, mAdd, mUpd, permChanged, skUpd) =>
+          `模型提供商：新增 ${pAdd} / 更新 ${pUpd} ｜ MCP 工具：新增 ${mAdd} / 更新 ${mUpd} ｜ 权限预设：${permChanged ? '将更新' : '不变'} ｜ 技能开关：更新 ${skUpd}`,
+        bpPreMissingDeps: (list) => `需手工补充安装的第三方包：${list}`,
+        bpPreMissingCreds: (list) => `需在「模型」页签补全的凭据键：${list}`,
+        syncDoneToast: (src, dst, n) => `已从 ${src} 同步 ${n} 项配置到 ${dst}`,
+        snapCreatedToast: (id) => `已创建快照 ${id}`,
+        snapPinnedToast: (pinned) => (pinned ? '已置顶保护此快照' : '已取消快照置顶'),
+        snapRestoredToast: (cnt, pre) => `已恢复 ${cnt} 个配置文件（恢复前已自动备份 ${pre}）`,
+        skillModelToast: (name) => `已更新「${name}」的模型可见性`,
+        skillCmdToast: (name) => `已更新「${name}」的命令可见性`,
+        keyWrittenToast: (k) => `已将 ${k} 单向写入 .credentials.yaml（绝不回显）`,
+        mcpTimeoutToast: (name, ms) => `已将 ${name} 超时设为 ${ms}ms（已自动备份）`,
+        repairDoneToast: (prof, rep, unres) => `${prof} 断链处理完成：修复 ${rep}，未解析 ${unres}`,
+        storageDryRunSummary: (cnt, size, skipped) =>
+          `预检结果：预计移入回收站 ${cnt} 个文件（${size}），已跳过敏感凭据 ${skipped} 项`,
+        diffSectionSummary: (s, tCnt, d) => `${s} -> ${tCnt} · 差异 ${d}`,
       },
       en: {
         brand: 'DSH Companion',
-        subtitle: 'Runtime Control · Ext · Context · Creds · Snapshots',
-        guideDesc: 'Auto-detects active host (Desktop / Web): symlink repair, plugin & MCP toggles/probe, context & Skills visibility, one-way .credentials.yaml writes, and pinned YAML snapshots.',
+        subtitle: 'Control · Routing · Baseline · Blueprint',
+        guideDesc: 'Auto-detects active host (Desktop / Web): symlink repair, plugin & MCP toggles/probe, keyless routing matrix, security baseline & sanitized blueprint migration, context governance, and snapshots.',
         versionPill: `v${VERSION}`,
         refresh: 'Refresh',
         refreshing: 'Syncing',
@@ -221,7 +308,7 @@ window.__ModuleLoader__.load({
         tabOverview: 'Overview',
         tabPlugins: 'Ext',
         tabContext: 'Context',
-        tabCreds: 'Creds',
+        tabCreds: 'Models',
         tabOps: 'Ops',
         tabSnapshots: 'Snaps',
         kpiHealth: 'Health',
@@ -297,8 +384,10 @@ window.__ModuleLoader__.load({
         setKeyBtn: 'Set Key',
         updateKeyBtn: 'Update Key',
         cancelBtn: 'Cancel',
-        keyPlaceholder: 'Paste API key (one-way write only; cleared & never echoed)',
-        writeKeyBtn: 'Save to .credentials.yaml',
+        closeBtn: 'Close',
+        dismissBtn: 'Dismiss',
+        keyPlaceholder: 'Paste API key (one-way write; cleared & never echoed)',
+        writeKeyBtn: 'Save Key',
         writingKeyBtn: 'Saving…',
         addKeyToggle: '+ Add custom env ref key',
         presetSelectPlaceholder: 'Common platform presets (auto-fill env key)…',
@@ -373,7 +462,282 @@ window.__ModuleLoader__.load({
         boundaryOpsSummary: 'Ops boundary: reversible cleanup & bounded log triage vs native host control',
         boundaryOpsP1: 'Cleanup strictly targets safe DSH Home buckets using reversible moves into guard-recycle while bypassing credential/secret backups and pinned snapshots.',
         boundaryOpsP2: 'Log radar reads capped tail slices with secret redaction; out-of-band binary upgrades and crash supervisor tools live in the native desktop app.',
+        overviewPhase3Title: 'Model Routing & Security Baseline',
+        overviewRoutingLine: (prov, act, tot, orph) => `${prov} providers · ${act}/${tot} active models · ${orph} unused keys`,
+        overviewBaselineLine: (postureLabel, high, warn) => `Posture: ${postureLabel} · High ${high} · Warn ${warn}`,
+        quickGoModels: 'Routing & Creds',
+        quickGoOps: 'Baseline & Blueprint',
+        routingHealthOk: 'Healthy',
+        routingHealthWarn: 'Warn',
+        routingHealthError: 'Error',
+        routingTuneBtn: 'Tune',
+        routingCloseTuneBtn: 'Close Tuning',
+        routingModelsBtn: 'Models',
+        routingHideModelsBtn: 'Hide Models',
+        routingSaveTuneBtn: 'Save Tuning',
+        routingReasoningLabel: 'Reasoning Level',
+        routingCacheLabel: 'Cache Retention',
+        routingDefaultOption: '(default / unset)',
+        routingModelsEmpty: 'Uses built-in catalog models (no explicit list).',
+        routingOrphanTag: 'Unused',
+        routingOrphanHint: (n) => `${n} unused credential key(s) found (key names only)`,
+        opsBaselineTitle: 'Host Security Baseline Audit',
+        opsBaselineSub: 'Read-only audit of permission presets, developer flags, network bridges, and credential posture.',
+        opsBaselineRescanBtn: 'Re-audit',
+        opsBaselinePassToggle: (n) => `Inspect ${n} pass/info item(s)`,
+        opsBlueprintTitle: 'Sanitized Environment Blueprint',
+        opsBlueprintSub: 'Export a zero-secret, zero-path recipe JSON or run guided Dry-Run & transactional import.',
+        opsBlueprintExportBtn: 'Download JSON',
+        opsBlueprintCopyBtn: 'Copy JSON',
+        opsBlueprintSaveBtn: 'Save to Local Library',
+        opsBlueprintImportToggle: 'Import Blueprint',
+        opsBlueprintCloseImport: 'Close Import',
+        opsBlueprintPastePlaceholder: 'Paste sanitized blueprint JSON (or pick a .json file below)…',
+        opsBlueprintOverwrite: 'Overwrite existing entries',
+        opsBlueprintPreviewBtn: 'Preview Changes',
+        opsBlueprintApplyBtn: 'Confirm Import (Snapshot First)',
+        opsBlueprintFileBtn: 'Choose JSON File',
+        postureHardened: 'Hardened',
+        postureBalanced: 'Balanced',
+        posturePermissive: 'Permissive',
+        postureReviewNeeded: 'Review Needed',
+        sevHigh: 'HIGH',
+        sevWarn: 'WARN',
+        sevInfo: 'INFO',
+        sevPass: 'PASS',
+        catPermissions: 'Permissions',
+        catDeveloper: 'Developer',
+        catNetwork: 'Network',
+        catCredentials: 'Credentials',
+        secProviders: 'Providers',
+        secMcp: 'MCP Servers',
+        secPermissions: 'Permissions',
+        secSkills: 'Skills',
+        safetySafe: 'Safe',
+        safetyCaution: 'Caution',
+        safetyProtected: 'Protected',
+        filesUnit: (n) => `${n} files`,
+        loadFailedTitle: 'Companion backend is currently unavailable',
+        loadFailedHint: (err) => `Unable to reach the companion API (${err}). Make sure the DSH host is running and retry.`,
+        mcpProbeDone: (a, u) => `MCP probe complete: ${a} active · ${u} unhealthy`,
+        sceneAppliedToast: (id) => `Applied scene "${id}" (restart DSH to take effect)`,
+        sceneSavedToast: (name) => `Saved custom scene "${name}"`,
+        sceneDeletedToast: (id) => `Deleted custom scene "${id}"`,
+        bpDownloadedToast: (t) => `Downloaded sanitized ${t} blueprint JSON`,
+        bpCopiedToast: (t) => `Copied sanitized ${t} blueprint JSON to clipboard`,
+        bpCopiedFallbackToast: (t) => `Clipboard unavailable; loaded ${t} blueprint JSON into the import box below`,
+        bpSavedToast: (n, sha) => `Saved sanitized blueprint (${n} providers, SHA ${sha})`,
+        bpPreviewFailedToast: 'Blueprint preview failed',
+        bpImportFailedToast: 'Blueprint import failed',
+        bpPreHeader: (targetLabel, total) => `Dry-Run (${targetLabel}) · ${total} planned change(s)`,
+        bpPreDetail: (pAdd, pUpd, mAdd, mUpd, permChanged, skUpd) =>
+          `Providers: +${pAdd} / update ${pUpd} | MCP: +${mAdd} / update ${mUpd} | Permissions: ${permChanged ? 'will update' : 'unchanged'} | Skills: update ${skUpd}`,
+        bpPreMissingDeps: (list) => `Packages to install manually: ${list}`,
+        bpPreMissingCreds: (list) => `Credential keys to set in Models tab: ${list}`,
+        syncDoneToast: (src, dst, n) => `Synced ${n} section item(s) from ${src} to ${dst}`,
+        snapCreatedToast: (id) => `Created snapshot ${id}`,
+        snapPinnedToast: (pinned) => (pinned ? 'Snapshot pinned' : 'Snapshot unpinned'),
+        snapRestoredToast: (cnt, pre) => `Restored ${cnt} config file(s) (auto-backup ${pre})`,
+        skillModelToast: (name) => `Updated model visibility for ${name}`,
+        skillCmdToast: (name) => `Updated command visibility for ${name}`,
+        keyWrittenToast: (k) => `Saved ${k} one-way into .credentials.yaml (never echoed)`,
+        mcpTimeoutToast: (name, ms) => `Updated ${name} timeout to ${ms}ms (auto-snapshot saved)`,
+        repairDoneToast: (prof, rep, unres) => `${prof} link repair complete: ${rep} fixed, ${unres} unresolved`,
+        storageDryRunSummary: (cnt, size, skipped) =>
+          `Dry-Run: ${cnt} file(s) (${size}) ready to recycle · skipped ${skipped} sensitive backup(s)`,
+        diffSectionSummary: (s, tCnt, d) => `${s} -> ${tCnt} · ${d} diff`,
       },
+    }
+
+    function translateErrorMessage(raw, lang) {
+      const msg = String(raw || '').trim()
+      if (!msg) return ''
+      const isEn = lang === 'en'
+      if (msg === 'not_found' || msg === 'HTTP 404') {
+        return isEn ? 'Companion endpoint not found (404)' : '未找到守护伴生后端接口（404）'
+      }
+      if (msg === 'unauthorized' || msg === 'HTTP 401') {
+        return isEn ? 'Host session unauthorized (401) — refresh the DSH window' : '当前会话未通过宿主页鉴权（401），请刷新 DSH 窗口'
+      }
+      if (msg === 'forbidden' || msg === 'HTTP 403') {
+        return isEn ? 'Host origin forbidden (403)' : '宿主拦截了本次请求来源（403）'
+      }
+      if (msg === 'invalid_json' || msg === 'invalid_json_object') {
+        return isEn ? 'Input is not a valid JSON object' : '输入内容不是合法的 JSON 对象格式'
+      }
+      return msg
+    }
+
+    function translatePosture(posture, t) {
+      if (posture === 'hardened') return t.postureHardened
+      if (posture === 'permissive') return t.posturePermissive
+      if (posture === 'review-needed') return t.postureReviewNeeded
+      return t.postureBalanced
+    }
+
+    function translateSeverity(sev, t) {
+      const s = String(sev || '').toLowerCase()
+      if (s === 'error') return t.routingHealthError
+      if (s === 'high') return t.sevHigh
+      if (s === 'warn') return t.sevWarn
+      if (s === 'pass') return t.sevPass
+      return t.sevInfo
+    }
+
+    function translateCategory(cat, t) {
+      const c = String(cat || '').toLowerCase()
+      if (c === 'permissions') return t.catPermissions
+      if (c === 'developer') return t.catDeveloper
+      if (c === 'network') return t.catNetwork
+      if (c === 'credentials') return t.catCredentials
+      return cat
+    }
+
+    function translateSectionName(sec, t) {
+      if (sec === 'llm-providers' || sec === 'providers') return t.secProviders
+      if (sec === 'mcp-servers') return t.secMcp
+      if (sec === 'permissions') return t.secPermissions
+      if (sec === 'skills') return t.secSkills
+      return sec
+    }
+
+    function translateSafetyLevel(lv, t) {
+      if (lv === 'safe') return t.safetySafe
+      if (lv === 'protected') return t.safetyProtected
+      return t.safetyCaution
+    }
+
+    function translateBucketLabel(b, lang) {
+      if (lang !== 'en') return b.label
+      const EN_BUCKETS = {
+        cache: 'Local Cache (cache)',
+        'profile-bak': 'Profile Backups (*.bak*)',
+        attachments: 'Chat Attachments (attachments)',
+        'sessions-offline': 'Offline Sessions (sessions-offline)',
+        sessions: 'Chat Sessions (sessions)',
+        'rewind-snapshots': 'Rewind Snapshots (rewind-snapshots)',
+        'undo-snapshots': 'Undo Snapshots (undo-snapshots)',
+        'guard-snapshots': 'Guard Config Snapshots (guard-snapshots)',
+        'dsh-runtimes': 'Managed Runtimes (dsh-runtimes)',
+        'guard-recycle': 'Guard Recycle Bin (guard-recycle)',
+      }
+      return EN_BUCKETS[b.id] || b.label
+    }
+
+    function translateReasoningOpt(lv, lang) {
+      if (lang === 'en') {
+        const EN_MAP = {
+          off: 'off (Disabled)',
+          minimal: 'minimal (Minimal)',
+          low: 'low (Light)',
+          medium: 'medium (Balanced)',
+          high: 'high (Deep)',
+          xhigh: 'xhigh (Extra Deep)',
+          max: 'max (Maximum)',
+        }
+        return EN_MAP[lv] || lv
+      }
+      const ZH_MAP = {
+        off: 'off · 关闭思考',
+        minimal: 'minimal · 极简思考',
+        low: 'low · 轻度思考',
+        medium: 'medium · 均衡思考',
+        high: 'high · 深度思考',
+        xhigh: 'xhigh · 超深度思考',
+        max: 'max · 极限思考',
+      }
+      return ZH_MAP[lv] || lv
+    }
+
+    function translateCacheOpt(cv, lang) {
+      if (lang === 'en') {
+        const EN_MAP = { none: 'none (No Cache)', short: 'short (Short TTL)', long: 'long (Long TTL)' }
+        return EN_MAP[cv] || cv
+      }
+      const ZH_MAP = { none: 'none · 不缓存', short: 'short · 短时缓存', long: 'long · 长时缓存' }
+      return ZH_MAP[cv] || cv
+    }
+
+    function translateRoutingCheck(c, prov, lang) {
+      if (lang !== 'en') {
+        return `${c.message}${c.suggestion ? ` — ${c.suggestion}` : ''}`
+      }
+      const EN_MSG = {
+        removed_fields: 'Contains removed legacy fields (provider / maxRetries / maxRetryDelayMs) — migrate to @deepseek-ai/dsh-llm-retry',
+        inline_api_key: 'Inline plaintext apiKey detected — move to .credentials.yaml via Set Key and reference apiKeyEnv',
+        missing_protocol: 'Custom provider is missing a wire protocol (api)',
+        unknown_protocol: `Unrecognized wire protocol "${prov.api || ''}"`,
+        missing_base_url: 'Custom route is missing baseURL',
+        invalid_url_scheme: 'Unsupported URL scheme — use https:// or loopback http://',
+        insecure_http_url: 'Remote endpoint uses unencrypted http:// — upgrade to HTTPS to protect traffic and keys',
+        anthropic_v1_suffix: 'Anthropic baseURL includes trailing /v1 or /v1/messages — remove the suffix so requests do not double-prefix',
+        openai_completions_suffix: 'OpenAI completions baseURL ends with /chat/completions — keep only up to /v1',
+        openai_responses_suffix: 'OpenAI responses baseURL ends with /responses — keep only up to /v1',
+        google_genai_openai_path: 'Gemini native protocol points to an OpenAI-compatible path — verify protocol vs endpoint',
+        openai_missing_v1: 'OpenAI-compatible baseURL has no /v1 path segment — add /v1 if requests return 404',
+        trailing_slash: 'baseURL has a trailing slash "/" — remove it to prevent double slashes',
+        invalid_base_url: 'Invalid baseURL format — check scheme and hostname',
+        missing_credential_key: `Credential key ${prov.apiKeyEnv || ''} is not configured — click Set Key below to save it one-way`,
+        no_api_key_env: 'No apiKeyEnv configured (relies on ambient env or OAuth login)',
+        duplicate_model_ids: 'Duplicate active model IDs found — clean up duplicate entries',
+        no_active_models: 'No active models configured — keep at least 1 active model for this provider',
+        invalid_reasoning: 'reasoning is outside supported enum values',
+        invalid_cache_retention: 'cacheRetention is outside supported enum values',
+        long_cache_disabled_in_compat: 'cacheRetention is "long" while compat.supportsLongCacheRetention is false',
+      }
+      return EN_MSG[c.code] || `${c.message}${c.suggestion ? ` — ${c.suggestion}` : ''}`
+    }
+
+    function translateBaselineCheck(ch, lang) {
+      if (lang !== 'en') return { message: ch.message, suggestion: ch.suggestion || '' }
+      const p = ch.profile || 'profile'
+      const EN_BASE = {
+        default_permissions: [`${p} uses default host permission presets`, ''],
+        perm_full_access_never: [`${p} defaults to danger-full-access + approval: never`, 'Switch to workspace-write + approval: ask for daily protection'],
+        perm_permissive: [`${p} uses a permissive preset`, 'Consider tightening to workspace-write + ask'],
+        perm_confined: [`${p} uses confined workspace permissions`, ''],
+        unconfined_shell_tools: [`${p} enables shell tools (bash/pwsh) without approval prompts`, 'Enable approval: ask or confine execution'],
+        developer_tools_enabled: [`${p} has developerTools: true enabled`, ''],
+        debug_flags_enabled: [`${p} has debug/developerMode flags active`, ''],
+        experimental_bundles: [`${p} mounts experimental @deepseek-ai bundles`, ''],
+        non_registry_deps: [`${p} uses local link/file/git dependencies`, 'Ensure target paths or repos exist when migrating machines'],
+        webserver_bind_all: [`${p} webServer binds to 0.0.0.0 (all interfaces)`, 'Bind to 127.0.0.1 unless remote LAN access is intended'],
+        non_loopback_trusted_hosts: [`${p} client-connection lists non-loopback trustedHosts`, ''],
+        remote_mcp_endpoints: [`${p} enables remote HTTP/SSE MCP server(s)`, 'Verify remote MCP endpoints are trusted and encrypted'],
+        external_bridges_active: [`${p} has external webhook/relay/bridge extensions active`, ''],
+        inline_provider_apikey: [`${p} has inline plaintext apiKey in provider config`, 'Move secrets into .credentials.yaml and use apiKeyEnv'],
+        http_provider_endpoints: [`${p} has remote provider endpoint(s) using plain http://`, 'Upgrade remote gateways to HTTPS'],
+        creds_missing: ['.credentials.yaml is not initialized yet', 'Save any API key in the Models tab to initialize it'],
+        creds_present: ['.credentials.yaml is initialized with protected OAuth preservation', ''],
+        creds_loose_mode: ['.credentials.yaml file permissions are broader than 0600', 'Tighten file mode to 0600'],
+        creds_bak_files: ['Historical .credentials.yaml.bak* backup files exist (skipped by cleanup)', 'Archive or remove old backups manually if no longer needed'],
+      }
+      const pair = EN_BASE[ch.code]
+      if (pair) return { message: pair[0], suggestion: pair[1] }
+      return { message: ch.message, suggestion: ch.suggestion || '' }
+    }
+
+    function translateLogSuggestion(s, lang) {
+      if (lang !== 'en' || !s) return s
+      if (/dsh\.bundle/i.test(s)) return 'Check dependency alignment in the Overview tab.'
+      if (/adapter|LlmError/i.test(s) || /适配器/.test(s)) return 'Check provider routing in the Models tab or restore a healthy snapshot.'
+      if (/MCP/i.test(s)) return 'Run Local MCP Probe in the Ext tab or increase the server timeout.'
+      if (/断链/.test(s)) return 'Run Broken Link Repair in the Overview tab and verify workspace paths.'
+      if (/密钥|401|403/.test(s)) return 'Update the API key via Set Key in the Models tab and restart DSH.'
+      if (/快照/.test(s)) return 'Verify YAML syntax or restore the latest healthy snapshot in the Snaps tab.'
+      if (/权限|冲突/.test(s)) return 'Check directory permissions or avoid concurrent writes.'
+      return 'Switch to Safe Mode in Ext tab or check recent audit logs to isolate the cause.'
+    }
+
+    function translateSceneMeta(sc, lang) {
+      if (lang !== 'en' || !sc.builtin) return { name: sc.name, description: sc.description }
+      const EN_SCENES = {
+        'lean-coding': ['Lean Coding', 'Keeps core runtime, essential coding MCPs, and lightweight skills for fast startup.'],
+        'creative-full': ['Creative Full', 'Enables all installed third-party extensions, MCP tools, and visible skills.'],
+        'safe-mode': ['Safe Mode', 'Disables non-core extensions and MCP servers for minimal troubleshooting.'],
+      }
+      const hit = EN_SCENES[sc.id]
+      return hit ? { name: hit[0], description: hit[1] } : { name: sc.name, description: sc.description }
     }
 
     const CSS = `
@@ -426,7 +790,7 @@ window.__ModuleLoader__.load({
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px 10px;
         flex-wrap: wrap;
       }
       .dshg-brand {
@@ -434,6 +798,7 @@ window.__ModuleLoader__.load({
         align-items: center;
         gap: 9px;
         min-width: 0;
+        flex: 1 1 175px;
       }
       .dshg-logo {
         width: 30px;
@@ -548,6 +913,8 @@ window.__ModuleLoader__.load({
         font-weight: 500;
         border: 1px solid transparent;
         width: fit-content;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
       .dshg-dot {
         width: 6px;
@@ -648,8 +1015,8 @@ window.__ModuleLoader__.load({
         cursor: pointer;
       }
       .dshg-select option {
-        background: #1c2230;
-        color: #f3f4f6;
+        background: var(--dshg-bg, #1c2230);
+        color: var(--dshg-text, #f3f4f6);
       }
       .dshg-seg-btn {
         appearance: none;
@@ -689,7 +1056,8 @@ window.__ModuleLoader__.load({
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        flex-wrap: wrap;
+        gap: 6px 8px;
         font-size: 12px;
         font-weight: 600;
         color: var(--dshg-text);
@@ -781,6 +1149,17 @@ window.__ModuleLoader__.load({
         justify-content: space-between;
         gap: 8px;
       }
+      .dshg-scene-row {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .dshg-wrap[data-variant="main"] .dshg-scene-row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
       .dshg-item-main {
         min-width: 0;
         flex: 1;
@@ -795,13 +1174,18 @@ window.__ModuleLoader__.load({
         flex-wrap: wrap;
         font-size: 12px;
         font-weight: 600;
-        word-break: break-word;
+        overflow-wrap: anywhere;
       }
       .dshg-mono {
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: 11px;
-        word-break: break-all;
+        overflow-wrap: anywhere;
+        word-break: normal;
         color: var(--dshg-text-2);
+      }
+      .dshg-nowrap {
+        white-space: nowrap;
+        flex-shrink: 0;
       }
       .dshg-switch {
         position: relative;
@@ -846,8 +1230,18 @@ window.__ModuleLoader__.load({
       }
       .dshg-drawer-row {
         display: flex;
+        flex-wrap: wrap;
         gap: 6px;
         align-items: center;
+      }
+      .dshg-drawer-row .dshg-input {
+        flex: 1 1 180px;
+        min-width: 0;
+      }
+      .dshg-chk-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
       }
       .dshg-pills {
         display: flex;
@@ -862,7 +1256,8 @@ window.__ModuleLoader__.load({
         border: 1px solid var(--dshg-border);
         background: var(--dshg-fill);
         color: var(--dshg-text-2);
-        word-break: break-all;
+        overflow-wrap: anywhere;
+        word-break: normal;
       }
       .dshg-boundary {
         border: 1px solid var(--dshg-border);
@@ -968,6 +1363,34 @@ window.__ModuleLoader__.load({
         gap: 6px;
         color: var(--dshg-text-2);
       }
+      .dshg-textarea {
+        width: 100%;
+        min-height: 92px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        border: 1px solid var(--dshg-border);
+        background: var(--dshg-fill-subtle);
+        color: var(--dshg-text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        padding: 7px 9px;
+        resize: vertical;
+        outline: none;
+      }
+      .dshg-textarea:focus {
+        border-color: var(--dshg-accent);
+        background: var(--dshg-card);
+      }
+      .dshg-toast-sticky {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        backdrop-filter: blur(8px);
+      }
       .dshg-notice {
         padding: 8px 10px;
         border-radius: 9px;
@@ -980,9 +1403,25 @@ window.__ModuleLoader__.load({
         padding: 8px 10px;
         border-radius: 9px;
         font-size: 11.5px;
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        background: rgba(239, 68, 68, 0.14);
+        color: #ef4444;
+      }
+      .dshg-inline-feedback {
+        padding: 6px 8px;
+        border-radius: 7px;
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      .dshg-inline-feedback[data-tone="ok"] {
+        border: 1px solid var(--dshg-ok-border);
+        background: var(--dshg-ok-soft);
+        color: #10b981;
+      }
+      .dshg-inline-feedback[data-tone="err"] {
         border: 1px solid rgba(239, 68, 68, 0.4);
-        background: rgba(239, 68, 68, 0.11);
-        color: #f87171;
+        background: rgba(239, 68, 68, 0.12);
+        color: #ef4444;
       }
       .dshg-footer {
         display: flex;
@@ -1049,6 +1488,20 @@ window.__ModuleLoader__.load({
       syncSource: '',
       syncTarget: '',
       syncSections: { 'llm-providers': true, 'mcp-servers': true, permissions: true },
+      routingLoaded: false,
+      routingData: null,
+      tuneProviderId: '',
+      draftReasoning: '',
+      draftCacheRetention: '',
+      modelsProviderId: '',
+      baselineData: null,
+      showBaselineDetails: false,
+      showBlueprintImport: false,
+      blueprintDraftJson: '',
+      blueprintOverwrite: false,
+      blueprintSections: { providers: true, 'mcp-servers': true, permissions: true, skills: true },
+      blueprintPlan: null,
+      cardFeedback: {},
     }
 
     const listeners = new Set()
@@ -1096,6 +1549,18 @@ window.__ModuleLoader__.load({
       return snippet ? `HTTP ${res.status}: ${snippet}` : `HTTP ${res.status}`
     }
 
+    function curCopy() {
+      return COPY[store.lang] || COPY.zh
+    }
+
+    function setCardFeedback(scope, tone, text) {
+      if (!scope) return
+      const next = { ...(store.cardFeedback || {}) }
+      if (!text) delete next[scope]
+      else next[scope] = { tone, text }
+      patch({ cardFeedback: next })
+    }
+
     async function fetchOverview(force = false) {
       if (store.loading && !force) return
       patch({ loading: true, error: '' })
@@ -1112,15 +1577,18 @@ window.__ModuleLoader__.load({
           checkedAt: json.checkedAt || Date.now(),
         })
       } catch (err) {
+        const rawErr = err && err.message ? String(err.message) : 'Failed to load companion state'
         patch({
           loading: false,
-          error: err && err.message ? String(err.message) : 'Failed to load companion state',
+          error: translateErrorMessage(rawErr, store.lang),
         })
       }
     }
 
-    async function postAction(endpoint, payload, busyId, successMsgBuilder) {
-      patch({ busyKey: busyId, error: '', notice: '' })
+    async function postAction(endpoint, payload, busyId, successMsgBuilder, feedbackScope = '') {
+      const nextFb = { ...(store.cardFeedback || {}) }
+      if (feedbackScope) delete nextFb[feedbackScope]
+      patch({ busyKey: busyId, error: '', notice: '', cardFeedback: nextFb })
       try {
         const res = await fetch(`${API_BASE}${endpoint}`, {
           method: 'POST',
@@ -1133,14 +1601,21 @@ window.__ModuleLoader__.load({
         if (!res.ok || !json || json.ok === false) {
           throw new Error(buildHttpErrorMessage(res, parsed))
         }
-        const msg = typeof successMsgBuilder === 'function' ? successMsgBuilder(json) : ''
-        patch({ busyKey: '', notice: msg || '' })
+        const msg = typeof successMsgBuilder === 'function' ? successMsgBuilder(json, curCopy()) : ''
+        const updatedFb = { ...(store.cardFeedback || {}) }
+        if (feedbackScope && msg) updatedFb[feedbackScope] = { tone: 'ok', text: msg }
+        patch({ busyKey: '', notice: msg || '', cardFeedback: updatedFb })
         await fetchOverview(true)
         return json
       } catch (err) {
+        const rawErr = err && err.message ? String(err.message) : 'Action failed'
+        const friendly = translateErrorMessage(rawErr, store.lang)
+        const updatedFb = { ...(store.cardFeedback || {}) }
+        if (feedbackScope) updatedFb[feedbackScope] = { tone: 'err', text: friendly }
         patch({
           busyKey: '',
-          error: err && err.message ? String(err.message) : 'Action failed',
+          error: friendly,
+          cardFeedback: updatedFb,
         })
         return null
       }
@@ -1171,12 +1646,12 @@ window.__ModuleLoader__.load({
         patch({
           busyKey: '',
           mcpProbes: nextMap,
-          notice: `MCP 探活完成：启用 ${json.activeCount || 0} 台 · 异常 ${json.unhealthyCount || 0} 台`,
+          notice: curCopy().mcpProbeDone(json.activeCount || 0, json.unhealthyCount || 0),
         })
       } catch (err) {
         patch({
           busyKey: '',
-          error: err && err.message ? String(err.message) : 'MCP probe failed',
+          error: translateErrorMessage(err && err.message ? String(err.message) : 'MCP probe failed', store.lang),
         })
       }
     }
@@ -1213,7 +1688,7 @@ window.__ModuleLoader__.load({
         const json = await getJson(`/scenes${q}`)
         patch({ busyKey: '', scenesData: json })
       } catch (err) {
-        patch({ busyKey: '', error: err && err.message ? String(err.message) : 'Failed to load scenes' })
+        patch({ busyKey: '', error: translateErrorMessage(err && err.message ? String(err.message) : 'Failed to load scenes', store.lang) })
       }
     }
 
@@ -1223,7 +1698,7 @@ window.__ModuleLoader__.load({
         const json = await postJsonRaw('/scenes/preview', { sceneId, target: targetProfile })
         patch({ busyKey: '', scenePreview: json })
       } catch (err) {
-        patch({ busyKey: '', error: err && err.message ? String(err.message) : 'Scene preview failed' })
+        patch({ busyKey: '', error: translateErrorMessage(err && err.message ? String(err.message) : 'Scene preview failed', store.lang) })
       }
     }
 
@@ -1232,10 +1707,10 @@ window.__ModuleLoader__.load({
         '/scenes/apply',
         { sceneId, target: targetProfile },
         `scene-apply-${sceneId}`,
-        (r) => r.restartHint || `已应用场景 ${sceneId}`,
+        (r, t) => (store.lang === 'en' ? t.sceneAppliedToast(sceneId) : (r.restartHint || t.sceneAppliedToast(sceneId))),
       )
       if (json) {
-        patch({ scenePreview: null, scenesLoaded: false })
+        patch({ scenePreview: null, scenesLoaded: false, opsLoaded: false })
         fetchScenes(targetProfile)
       }
     }
@@ -1247,7 +1722,7 @@ window.__ModuleLoader__.load({
         '/scenes/save',
         { id, name, target: targetProfile, captureCurrent: true },
         'scene-save',
-        (r) => `已保存自定义场景 ${r.scene ? r.scene.name : id}`,
+        (r, t) => t.sceneSavedToast(r.scene ? r.scene.name : id),
       )
       if (json) {
         patch({ showSaveScene: false, draftSceneId: '', draftSceneName: '', scenesLoaded: false })
@@ -1260,7 +1735,7 @@ window.__ModuleLoader__.load({
         '/scenes/delete',
         { sceneId },
         `scene-del-${sceneId}`,
-        () => `已删除自定义场景 ${sceneId}`,
+        (_r, t) => t.sceneDeletedToast(sceneId),
       )
       if (json) {
         patch({
@@ -1277,22 +1752,210 @@ window.__ModuleLoader__.load({
         const json = await getJson(`/logs/radar?hours=${encodeURIComponent(hours)}`)
         patch({ busyKey: '', logsData: json, logHours: hours })
       } catch (err) {
-        patch({ busyKey: '', error: err && err.message ? String(err.message) : 'Failed to scan logs' })
+        patch({ busyKey: '', error: translateErrorMessage(err && err.message ? String(err.message) : 'Failed to scan logs', store.lang) })
+      }
+    }
+
+    async function fetchRouting(targetProfile) {
+      patch({ busyKey: 'load-routing', routingLoaded: true })
+      try {
+        const q = targetProfile ? `?target=${encodeURIComponent(targetProfile)}` : ''
+        const json = await getJson(`/routing${q}`)
+        patch({ busyKey: '', routingData: json })
+      } catch (err) {
+        patch({ busyKey: '', error: translateErrorMessage(err && err.message ? String(err.message) : 'Failed to load routing', store.lang) })
+      }
+    }
+
+    async function toggleModelState(targetProfile, providerId, modelId, disabled) {
+      const json = await postAction(
+        '/routing/model-toggle',
+        { target: targetProfile, providerId, modelId, disabled },
+        `model-${providerId}-${modelId}`,
+        (r) =>
+          store.lang === 'en'
+            ? `${disabled ? 'Disabled' : 'Enabled'} model ${providerId}/${modelId} (restart DSH to take effect)`
+            : (r.restartHint || r.message || ''),
+        `prov:${providerId}`,
+      )
+      if (json) fetchRouting(targetProfile)
+    }
+
+    async function saveProviderTuning(targetProfile, providerId) {
+      const json = await postAction(
+        '/routing/tune',
+        {
+          target: targetProfile,
+          providerId,
+          reasoning: store.draftReasoning || 'default',
+          cacheRetention: store.draftCacheRetention || 'default',
+        },
+        `tune-${providerId}`,
+        (r) =>
+          store.lang === 'en'
+            ? `Updated routing tuning for ${providerId}`
+            : (r.restartHint || r.message || ''),
+        `prov:${providerId}`,
+      )
+      if (json) {
+        patch({ tuneProviderId: '' })
+        fetchRouting(targetProfile)
+      }
+    }
+
+    async function fetchBaseline(targetProfile) {
+      patch({ busyKey: 'load-baseline', error: '' })
+      try {
+        const q = targetProfile ? `?target=${encodeURIComponent(targetProfile)}` : ''
+        const json = await getJson(`/baseline${q}`)
+        patch({ busyKey: '', baselineData: json })
+      } catch (err) {
+        patch({ busyKey: '', error: translateErrorMessage(err && err.message ? String(err.message) : 'Baseline audit failed', store.lang) })
+      }
+    }
+
+    async function exportBlueprintAction(targetProfile, mode) {
+      const t = curCopy()
+      patch({ busyKey: `bp-export-${mode}`, error: '', notice: '' })
+      setCardFeedback('blueprint', '', '')
+      try {
+        const q = `?target=${encodeURIComponent(targetProfile)}${mode === 'save' ? '&save=1' : ''}`
+        const json = await getJson(`/blueprint/export${q}`)
+        const bpText = JSON.stringify(json.blueprint, null, 2)
+        if (mode === 'download' && typeof document !== 'undefined' && typeof Blob !== 'undefined') {
+          const blob = new Blob([bpText + '\n'], { type: 'application/json' })
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = `dsh-blueprint-${targetProfile}.json`
+          document.body.appendChild(a)
+          a.click()
+          document.body.removeChild(a)
+          setTimeout(() => URL.revokeObjectURL(url), 1000)
+          const msg = t.bpDownloadedToast(targetProfile)
+          patch({ busyKey: '', notice: msg })
+          setCardFeedback('blueprint', 'ok', msg)
+        } else if (mode === 'copy') {
+          let copied = false
+          if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+              await navigator.clipboard.writeText(bpText)
+              copied = true
+            } catch {
+              copied = false
+            }
+          }
+          if (!copied && typeof document !== 'undefined' && document.body) {
+            try {
+              const ta = document.createElement('textarea')
+              ta.value = bpText
+              ta.setAttribute('readonly', '')
+              ta.style.position = 'fixed'
+              ta.style.opacity = '0'
+              document.body.appendChild(ta)
+              ta.select()
+              copied = document.execCommand('copy')
+              document.body.removeChild(ta)
+            } catch {
+              copied = false
+            }
+          }
+          if (copied) {
+            const msg = t.bpCopiedToast(targetProfile)
+            patch({ busyKey: '', notice: msg })
+            setCardFeedback('blueprint', 'ok', msg)
+          } else {
+            const msg = t.bpCopiedFallbackToast(targetProfile)
+            patch({ busyKey: '', showBlueprintImport: true, blueprintDraftJson: bpText, blueprintPlan: null, notice: msg })
+            setCardFeedback('blueprint', 'ok', msg)
+          }
+        } else {
+          const msg = t.bpSavedToast(json.blueprint.providers.length, json.blueprint.integritySha256.slice(0, 10))
+          patch({ busyKey: '', notice: msg })
+          setCardFeedback('blueprint', 'ok', msg)
+        }
+      } catch (err) {
+        const msg = translateErrorMessage(err && err.message ? String(err.message) : 'Blueprint export failed', store.lang)
+        patch({ busyKey: '', error: msg })
+        setCardFeedback('blueprint', 'err', msg)
+      }
+    }
+
+    async function previewBlueprintAction(targetProfile) {
+      const t = curCopy()
+      patch({ busyKey: 'bp-preview', error: '', notice: '' })
+      setCardFeedback('blueprint', '', '')
+      try {
+        const parsed = JSON.parse(store.blueprintDraftJson || '{}')
+        const sections = Object.keys(store.blueprintSections).filter((k) => store.blueprintSections[k])
+        const json = await postJsonRaw('/blueprint/preview', {
+          target: targetProfile,
+          blueprint: parsed,
+          sections,
+          overwrite: Boolean(store.blueprintOverwrite),
+        })
+        patch({ busyKey: '', blueprintPlan: json })
+        setCardFeedback(
+          'blueprint',
+          'ok',
+          json.totalChanges === 0
+            ? t.bpPreHeader(targetProfile === 'desktop' ? t.desktopTrack : t.webTrack, 0)
+            : t.bpPreHeader(targetProfile === 'desktop' ? t.desktopTrack : t.webTrack, json.totalChanges),
+        )
+      } catch (err) {
+        const msg = translateErrorMessage(err && err.message ? String(err.message) : t.bpPreviewFailedToast, store.lang)
+        patch({ busyKey: '', error: msg, blueprintPlan: null })
+        setCardFeedback('blueprint', 'err', msg)
+      }
+    }
+
+    async function applyBlueprintAction(targetProfile) {
+      const t = curCopy()
+      try {
+        const parsed = JSON.parse(store.blueprintDraftJson || '{}')
+        const sections = Object.keys(store.blueprintSections).filter((k) => store.blueprintSections[k])
+        const json = await postAction(
+          '/blueprint/import',
+          {
+            target: targetProfile,
+            blueprint: parsed,
+            sections,
+            overwrite: Boolean(store.blueprintOverwrite),
+          },
+          'bp-import',
+          (r) =>
+            store.lang === 'en'
+              ? `Imported blueprint into ${targetProfile} (${r.totalChanges || 0} change(s); snapshot ${r.preSnapshotId || ''})`
+              : (r.restartHint || r.message || ''),
+          'blueprint',
+        )
+        if (json) {
+          patch({ blueprintPlan: json, routingLoaded: false, opsLoaded: false })
+          fetchBaseline(targetProfile)
+        }
+      } catch (err) {
+        const msg = translateErrorMessage(err && err.message ? String(err.message) : t.bpImportFailedToast, store.lang)
+        patch({ busyKey: '', error: msg })
+        setCardFeedback('blueprint', 'err', msg)
       }
     }
 
     async function fetchOpsBundle() {
       patch({ busyKey: 'load-ops', opsLoaded: true })
       const hours = store.logHours || 168
-      const [stRes, logRes] = await Promise.allSettled([
+      const activeProf =
+        (store.data && (store.data.activeProfile || (store.data.health && store.data.health.activeProfile))) || ''
+      const [stRes, logRes, baseRes] = await Promise.allSettled([
         getJson('/storage'),
         getJson(`/logs/radar?hours=${encodeURIComponent(hours)}`),
+        getJson(`/baseline${activeProf ? `?target=${encodeURIComponent(activeProf)}` : ''}`),
       ])
       const updates = { busyKey: '' }
       if (stRes.status === 'fulfilled') updates.storageData = stRes.value
-      else updates.error = stRes.reason ? String(stRes.reason.message || stRes.reason) : 'Storage inspect failed'
+      else updates.error = translateErrorMessage(stRes.reason ? String(stRes.reason.message || stRes.reason) : 'Storage inspect failed', store.lang)
       if (logRes.status === 'fulfilled') updates.logsData = logRes.value
-      else if (!updates.error) updates.error = logRes.reason ? String(logRes.reason.message || logRes.reason) : 'Log radar failed'
+      else if (!updates.error) updates.error = translateErrorMessage(logRes.reason ? String(logRes.reason.message || logRes.reason) : 'Log radar failed', store.lang)
+      if (baseRes.status === 'fulfilled') updates.baselineData = baseRes.value
       patch(updates)
     }
 
@@ -1307,7 +1970,7 @@ window.__ModuleLoader__.load({
         })
         patch({ busyKey: '', storagePlan: json })
       } catch (err) {
-        patch({ busyKey: '', error: err && err.message ? String(err.message) : 'Storage dry-run failed' })
+        patch({ busyKey: '', error: translateErrorMessage(err && err.message ? String(err.message) : 'Storage dry-run failed', store.lang) })
       }
     }
 
@@ -1317,7 +1980,10 @@ window.__ModuleLoader__.load({
         '/storage/recycle',
         { buckets, minAgeDays: Number(store.storageMinAge) || 0, dryRun: false },
         'storage-recycle',
-        (r) => r.message || '',
+        (r) =>
+          store.lang === 'en'
+            ? `Moved ${r.movedCount || 0} file(s) to reversible recycle bin`
+            : (r.message || ''),
       )
       if (json) {
         patch({ storagePlan: null, opsLoaded: false })
@@ -1330,7 +1996,10 @@ window.__ModuleLoader__.load({
         '/storage/restore',
         { batchId },
         `storage-restore-${batchId}`,
-        (r) => r.message || '',
+        (r) =>
+          store.lang === 'en'
+            ? `Restored ${r.restoredCount || 0} file(s) from batch ${batchId}`
+            : (r.message || ''),
       )
       if (json) {
         patch({ storagePlan: null, opsLoaded: false })
@@ -1344,7 +2013,7 @@ window.__ModuleLoader__.load({
         const json = await getJson(`/profile-diff?source=${encodeURIComponent(source)}&target=${encodeURIComponent(target)}`)
         patch({ busyKey: '', diffData: json })
       } catch (err) {
-        patch({ busyKey: '', error: err && err.message ? String(err.message) : 'Profile diff failed' })
+        patch({ busyKey: '', error: translateErrorMessage(err && err.message ? String(err.message) : 'Profile diff failed', store.lang) })
       }
     }
 
@@ -1354,9 +2023,13 @@ window.__ModuleLoader__.load({
         '/profile-sync',
         { source, target, sections },
         'sync-merge',
-        (r) => r.restartHint || `已从 ${source} 同步 ${r.changeCount || 0} 项到 ${target}`,
+        (r, t) =>
+          store.lang === 'en'
+            ? t.syncDoneToast(source, target, r.changeCount || 0)
+            : (r.restartHint || t.syncDoneToast(source, target, r.changeCount || 0)),
       )
       if (json) {
+        patch({ routingLoaded: false, opsLoaded: false })
         fetchProfileDiff(source, target)
       }
     }
@@ -1559,10 +2232,12 @@ window.__ModuleLoader__.load({
         const prof = state.data.activeProfile || (state.data.health && state.data.health.activeProfile) || 'web'
         if (state.tab === 'plugins' && !state.scenesLoaded && !state.busyKey) {
           fetchScenes(prof)
+        } else if (state.tab === 'creds' && !state.routingLoaded && !state.busyKey) {
+          fetchRouting(prof)
         } else if (state.tab === 'ops' && !state.opsLoaded && !state.busyKey) {
           fetchOpsBundle()
         }
-      }, [state.data, state.tab, state.scenesLoaded, state.opsLoaded])
+      }, [state.data, state.tab, state.scenesLoaded, state.routingLoaded, state.opsLoaded])
 
       const data = state.data
       const health = (data && data.health) || null
@@ -1744,6 +2419,78 @@ window.__ModuleLoader__.load({
             ),
           ),
 
+          data && (data.routingSummary || data.baselineSummary)
+            ? h(
+                'div',
+                { className: 'dshg-card' },
+                h(
+                  'div',
+                  { className: 'dshg-sec-head' },
+                  h('span', null, t.overviewPhase3Title),
+                  data.baselineSummary
+                    ? h(
+                        'span',
+                        {
+                          className: 'dshg-badge',
+                          'data-tone':
+                            data.baselineSummary.highCount > 0
+                              ? 'warn'
+                              : data.baselineSummary.warnCount > 0
+                                ? 'blue'
+                                : 'ok',
+                        },
+                        translatePosture(data.baselineSummary.posture, t),
+                      )
+                    : null,
+                ),
+                data.routingSummary
+                  ? h(
+                      'div',
+                      { className: 'dshg-sec-sub' },
+                      t.overviewRoutingLine(
+                        data.routingSummary.providerCount || 0,
+                        data.routingSummary.activeModels || 0,
+                        data.routingSummary.totalModels || 0,
+                        data.routingSummary.orphanCredentialCount || 0,
+                      ),
+                    )
+                  : null,
+                data.baselineSummary
+                  ? h(
+                      'div',
+                      { className: 'dshg-sec-sub' },
+                      t.overviewBaselineLine(
+                        translatePosture(data.baselineSummary.posture, t),
+                        data.baselineSummary.highCount || 0,
+                        data.baselineSummary.warnCount || 0,
+                      ),
+                    )
+                  : null,
+                h(
+                  'div',
+                  { className: 'dshg-actions', style: { flexWrap: 'wrap' } },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'dshg-btn dshg-btn-sm',
+                      onClick: () => patch({ tab: 'creds' }),
+                    },
+                    t.quickGoModels,
+                  ),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'dshg-btn dshg-btn-sm',
+                      onClick: () => patch({ tab: 'ops' }),
+                    },
+                    t.quickGoOps,
+                  ),
+                ),
+              )
+            : null,
+
           issues.length > 0
             ? h(
                 'div',
@@ -1789,7 +2536,7 @@ window.__ModuleLoader__.load({
                           '/snapshots/create',
                           { target: activeProfile, reason: `${activeProfile} 总览快捷备份` },
                           'quick-snap',
-                          (res) => `已创建快照 ${res.snapshot.id}`,
+                          (res, copy) => copy.snapCreatedToast(res.snapshot.id),
                         ),
                     },
                     state.busyKey === 'quick-snap' ? t.snapCreating : t.quickSnapWeb,
@@ -1829,7 +2576,7 @@ window.__ModuleLoader__.load({
                   className: 'dshg-btn dshg-btn-sm',
                   onClick: () => patch({ showSaveScene: !state.showSaveScene }),
                 },
-                state.showSaveScene ? t.cancelBtn : t.scenesSaveCurrent,
+                state.showSaveScene ? t.closeBtn : t.scenesSaveCurrent,
               ),
             ),
             h('div', { className: 'dshg-sec-sub' }, t.scenesSub),
@@ -1871,20 +2618,21 @@ window.__ModuleLoader__.load({
               ? h(
                   'div',
                   { className: 'dshg-list' },
-                  ...scenesList.map((sc) =>
-                    h(
+                  ...scenesList.map((sc) => {
+                    const scMeta = translateSceneMeta(sc, state.lang)
+                    return h(
                       'div',
                       { key: sc.id, className: 'dshg-item' },
                       h(
                         'div',
-                        { className: 'dshg-item-row' },
+                        { className: 'dshg-scene-row' },
                         h(
                           'div',
                           { className: 'dshg-item-main' },
                           h(
                             'div',
                             { className: 'dshg-item-title' },
-                            h('span', null, sc.name),
+                            h('span', null, scMeta.name),
                             h('span', { className: 'dshg-pill' }, sc.builtin ? t.scenesBuiltinTag : t.scenesCustomTag),
                             h(
                               'span',
@@ -1892,7 +2640,7 @@ window.__ModuleLoader__.load({
                               sc.alreadyAligned ? t.scenesAligned : t.scenesChangesCount(sc.totalChanges),
                             ),
                           ),
-                          sc.description ? h('div', { className: 'dshg-sec-sub' }, sc.description) : null,
+                          scMeta.description ? h('div', { className: 'dshg-sec-sub' }, scMeta.description) : null,
                         ),
                         h(
                           'div',
@@ -1931,8 +2679,8 @@ window.__ModuleLoader__.load({
                             : null,
                         ),
                       ),
-                    ),
-                  ),
+                    )
+                  }),
                 )
               : null,
             state.scenePreview
@@ -1946,7 +2694,7 @@ window.__ModuleLoader__.load({
                       'strong',
                       { style: { fontSize: 11.5 } },
                       t.scenesPreviewHeader(
-                        state.scenePreview.scene ? state.scenePreview.scene.name : '',
+                        state.scenePreview.scene ? translateSceneMeta(state.scenePreview.scene, state.lang).name : '',
                         (state.scenePreview.pluginChanges || []).length,
                         (state.scenePreview.mcpChanges || []).length,
                         (state.scenePreview.skillChanges || []).length,
@@ -1964,9 +2712,23 @@ window.__ModuleLoader__.load({
                     ),
                   ),
                   ...[
-                    ...(state.scenePreview.pluginChanges || []).map((c) => `插件 ${c.name}: ${c.currentEnabled ? '开' : '关'} -> ${c.targetEnabled ? '开' : '关'}`),
-                    ...(state.scenePreview.mcpChanges || []).map((c) => `MCP ${c.serverName}: ${c.currentEnabled ? '开' : '关'} -> ${c.targetEnabled ? '开' : '关'}`),
-                    ...(state.scenePreview.skillChanges || []).map((c) => `技能 ${c.name}: ${c.currentModelVisible ? '开' : '关'} -> ${c.targetModelVisible ? '开' : '关'}`),
+                    ...(state.scenePreview.pluginChanges || []).map((c) => {
+                      const onTxt = state.lang === 'en' ? 'On' : '开'
+                      const offTxt = state.lang === 'en' ? 'Off' : '关'
+                      const label = state.lang === 'en' ? 'Plugin' : '插件'
+                      return `${label} ${c.name}: ${c.currentEnabled ? onTxt : offTxt} -> ${c.targetEnabled ? onTxt : offTxt}`
+                    }),
+                    ...(state.scenePreview.mcpChanges || []).map((c) => {
+                      const onTxt = state.lang === 'en' ? 'On' : '开'
+                      const offTxt = state.lang === 'en' ? 'Off' : '关'
+                      return `MCP ${c.serverName}: ${c.currentEnabled ? onTxt : offTxt} -> ${c.targetEnabled ? onTxt : offTxt}`
+                    }),
+                    ...(state.scenePreview.skillChanges || []).map((c) => {
+                      const onTxt = state.lang === 'en' ? 'On' : '开'
+                      const offTxt = state.lang === 'en' ? 'Off' : '关'
+                      const label = state.lang === 'en' ? 'Skill' : '技能'
+                      return `${label} ${c.name}: ${c.currentModelVisible ? onTxt : offTxt} -> ${c.targetModelVisible ? onTxt : offTxt}`
+                    }),
                   ]
                     .slice(0, 12)
                     .map((line, i) => h('div', { key: `${i}-${line}`, className: 'dshg-mono' }, line)),
@@ -2068,7 +2830,7 @@ window.__ModuleLoader__.load({
                                   draftMcpTimeout: String(m.toolCallTimeoutMs || 60000),
                                 }),
                             },
-                            editingTimeout ? t.cancelBtn : t.mcpTimeoutBtn,
+                            editingTimeout ? t.closeBtn : t.mcpTimeoutBtn,
                           ),
                           h(ToggleSwitch, {
                             on: m.enabled,
@@ -2113,7 +2875,7 @@ window.__ModuleLoader__.load({
                                       '/mcp/timeout',
                                       { target: activeExtProfile, id: m.id, timeoutMs: ms },
                                       `timeout-${m.id}`,
-                                      (r) => `已将 ${m.serverName} 超时设为 ${r.toolCallTimeoutMs}ms（已留存快照）`,
+                                      (r, copy) => copy.mcpTimeoutToast(m.serverName, r.toolCallTimeoutMs),
                                     )
                                     if (res && res.ok) patch({ editMcpId: '' })
                                   },
@@ -2321,7 +3083,7 @@ window.__ModuleLoader__.load({
                                     '/skills/toggle',
                                     { skillId: sk.id, modelVisible: !sk.modelVisible, fingerprint: sk.fingerprint },
                                     `skill-${sk.id}`,
-                                    () => `${sk.name} 模型可见性已更新`,
+                                    (_r, copy) => copy.skillModelToast(sk.name),
                                   ),
                               }),
                             ),
@@ -2338,7 +3100,7 @@ window.__ModuleLoader__.load({
                                     '/skills/toggle',
                                     { skillId: sk.id, userInvocable: !sk.userInvocable, fingerprint: sk.fingerprint },
                                     `skill-${sk.id}`,
-                                    () => `${sk.name} 命令可见性已更新`,
+                                    (_r, copy) => copy.skillCmdToast(sk.name),
                                   ),
                               }),
                             ),
@@ -2351,8 +3113,23 @@ window.__ModuleLoader__.load({
           ),
         )
 
-      const renderCredsTab = () =>
-        h(
+      const renderCredsTab = () => {
+        const routingData = state.routingData
+        const routingMap = new Map()
+        if (routingData && Array.isArray(routingData.providers)) {
+          for (const rp of routingData.providers) routingMap.set(rp.id, rp)
+        }
+        const orphanKeySet = new Set(
+          routingData && Array.isArray(routingData.orphanCredentialKeys)
+            ? routingData.orphanCredentialKeys.map((k) => k.key)
+            : [],
+        )
+        const displayProviders =
+          routingData && Array.isArray(routingData.providers) && routingData.providers.length > 0
+            ? routingData.providers
+            : providers
+
+        return h(
           'div',
           { className: 'dshg-tab-body' },
           h(
@@ -2362,14 +3139,42 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'dshg-sec-head' },
               h('span', null, t.providersTitle),
-              h('span', { className: 'dshg-badge', 'data-tone': 'blue' }, String(providers.length)),
+              h(
+                'div',
+                { className: 'dshg-actions' },
+                h('span', { className: 'dshg-badge', 'data-tone': 'blue' }, String(displayProviders.length)),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dshg-btn dshg-btn-sm',
+                    disabled: Boolean(state.busyKey),
+                    onClick: () => fetchRouting(activeProfile),
+                  },
+                  t.refresh,
+                ),
+              ),
             ),
-            providers.length > 0
+            displayProviders.length > 0
               ? h(
                   'div',
                   { className: 'dshg-list' },
-                  ...providers.map((prov) => {
+                  ...displayProviders.map((prov) => {
+                    const rp = routingMap.get(prov.id) || prov
                     const editingThis = Boolean(prov.apiKeyEnv && state.editProviderKey === prov.id)
+                    const tuningThis = state.tuneProviderId === prov.id
+                    const modelsOpen = state.modelsProviderId === prov.id
+                    const statusTone = rp.status === 'error' ? 'warn' : rp.status === 'warn' ? 'warn' : 'ok'
+                    const statusText =
+                      rp.status === 'error'
+                        ? t.routingHealthError
+                        : rp.status === 'warn'
+                          ? t.routingHealthWarn
+                          : t.routingHealthOk
+                    const provModels = Array.isArray(rp.models) ? rp.models : []
+                    const activeModelCount =
+                      rp.activeModelCount !== undefined ? rp.activeModelCount : provModels.length
+
                     return h(
                       'div',
                       { key: prov.id, className: 'dshg-item' },
@@ -2382,20 +3187,47 @@ window.__ModuleLoader__.load({
                           h(
                             'div',
                             { className: 'dshg-item-title' },
-                            h('span', null, prov.displayName),
-                            h('span', { className: 'dshg-pill' }, prov.api),
-                            h('span', { className: 'dshg-pill' }, `${prov.models.length} ${t.modelsUnit}`),
+                            h('span', null, prov.displayName || prov.id),
+                            rp.status
+                              ? h('span', { className: 'dshg-badge', 'data-tone': statusTone }, statusText)
+                              : null,
+                            h('span', { className: 'dshg-pill' }, rp.effectiveApi || prov.api || 'catalog'),
+                            h('span', { className: 'dshg-pill' }, `${activeModelCount}/${provModels.length} ${t.modelsUnit}`),
                           ),
                           prov.baseURL ? h('div', { className: 'dshg-mono' }, prov.baseURL) : null,
                           h(
                             'div',
                             { className: 'dshg-pills', style: { marginTop: 2 } },
-                            ...(prov.profiles || []).map((pf) => h('span', { key: pf, className: 'dshg-pill' }, pf)),
                             prov.apiKeyEnv
-                              ? h('span', { className: 'dshg-badge', 'data-tone': prov.keyConfigured ? 'ok' : 'warn' }, `${prov.apiKeyEnv} · ${prov.keyConfigured ? t.keyReady : t.keyMissing}`)
+                              ? h(
+                                  'span',
+                                  { className: 'dshg-badge', 'data-tone': prov.keyConfigured ? 'ok' : 'warn' },
+                                  `${prov.apiKeyEnv} · ${prov.keyConfigured ? t.keyReady : t.keyMissing}`,
+                                )
                               : null,
+                            rp.reasoning ? h('span', { className: 'dshg-pill' }, `reasoning=${rp.reasoning}`) : null,
+                            rp.cacheRetention ? h('span', { className: 'dshg-pill' }, `cache=${rp.cacheRetention}`) : null,
                           ),
                         ),
+                      ),
+                      Array.isArray(rp.checks) && rp.checks.filter((c) => c.severity === 'error' || c.severity === 'warn').length > 0
+                        ? h(
+                            'div',
+                            { className: 'dshg-drawer', style: { gap: 3 } },
+                            ...rp.checks
+                              .filter((c) => c.severity === 'error' || c.severity === 'warn')
+                              .map((c, idx) =>
+                                h(
+                                  'div',
+                                  { key: idx, style: { fontSize: 11, color: '#d97706' } },
+                                  `[${translateSeverity(c.severity, t)}] ${translateRoutingCheck(c, rp, state.lang)}`,
+                                ),
+                              ),
+                          )
+                        : null,
+                      h(
+                        'div',
+                        { className: 'dshg-actions', style: { flexWrap: 'wrap', marginTop: 2 } },
                         prov.apiKeyEnv
                           ? h(
                               'button',
@@ -2408,10 +3240,43 @@ window.__ModuleLoader__.load({
                                     draftSecret: '',
                                   }),
                               },
-                              editingThis ? t.cancelBtn : prov.keyConfigured ? t.updateKeyBtn : t.setKeyBtn,
+                              editingThis ? t.closeBtn : prov.keyConfigured ? t.updateKeyBtn : t.setKeyBtn,
                             )
                           : null,
+                        h(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'dshg-btn dshg-btn-sm',
+                            onClick: () =>
+                              patch({
+                                tuneProviderId: tuningThis ? '' : prov.id,
+                                draftReasoning: rp.reasoning || '',
+                                draftCacheRetention: rp.cacheRetention || '',
+                              }),
+                          },
+                          tuningThis ? t.routingCloseTuneBtn : t.routingTuneBtn,
+                        ),
+                        h(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'dshg-btn dshg-btn-sm',
+                            onClick: () => patch({ modelsProviderId: modelsOpen ? '' : prov.id }),
+                          },
+                          modelsOpen ? t.routingHideModelsBtn : `${t.routingModelsBtn} (${provModels.length})`,
+                        ),
                       ),
+                      state.cardFeedback && state.cardFeedback[`prov:${prov.id}`]
+                        ? h(
+                            'div',
+                            {
+                              className: 'dshg-inline-feedback',
+                              'data-tone': state.cardFeedback[`prov:${prov.id}`].tone,
+                            },
+                            state.cardFeedback[`prov:${prov.id}`].text,
+                          )
+                        : null,
                       editingThis
                         ? h(
                             'div',
@@ -2440,14 +3305,99 @@ window.__ModuleLoader__.load({
                                       '/credential-key',
                                       { key: prov.apiKeyEnv, value: secret },
                                       `write-${prov.apiKeyEnv}`,
-                                      (r) => `已将 ${r.key} 单向写入 .credentials.yaml（绝不回显）`,
+                                      (r, copy) => copy.keyWrittenToast(r.key),
+                                      `prov:${prov.id}`,
                                     )
-                                    if (res && res.ok) patch({ editProviderKey: '' })
+                                    if (res && res.ok) {
+                                      patch({ editProviderKey: '' })
+                                      fetchRouting(activeProfile)
+                                    }
                                   },
                                 },
                                 state.busyKey === `write-${prov.apiKeyEnv}` ? t.writingKeyBtn : t.writeKeyBtn,
                               ),
                             ),
+                          )
+                        : null,
+                      tuningThis
+                        ? h(
+                            'div',
+                            { className: 'dshg-drawer' },
+                            h(
+                              'div',
+                              { className: 'dshg-row' },
+                              h('span', { className: 'dshg-sec-sub' }, t.routingReasoningLabel),
+                              h(
+                                'select',
+                                {
+                                  className: 'dshg-select',
+                                  value: state.draftReasoning,
+                                  onChange: (e) => patch({ draftReasoning: e.target.value }),
+                                },
+                                h('option', { value: '' }, t.routingDefaultOption),
+                                ...['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'].map((lv) =>
+                                  h('option', { key: lv, value: lv }, translateReasoningOpt(lv, state.lang)),
+                                ),
+                              ),
+                            ),
+                            h(
+                              'div',
+                              { className: 'dshg-row' },
+                              h('span', { className: 'dshg-sec-sub' }, t.routingCacheLabel),
+                              h(
+                                'select',
+                                {
+                                  className: 'dshg-select',
+                                  value: state.draftCacheRetention,
+                                  onChange: (e) => patch({ draftCacheRetention: e.target.value }),
+                                },
+                                h('option', { value: '' }, t.routingDefaultOption),
+                                ...['none', 'short', 'long'].map((cv) =>
+                                  h('option', { key: cv, value: cv }, translateCacheOpt(cv, state.lang)),
+                                ),
+                              ),
+                            ),
+                            h(
+                              'div',
+                              { className: 'dshg-actions', style: { justifyContent: 'flex-end' } },
+                              h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  className: 'dshg-btn dshg-btn-primary dshg-btn-sm',
+                                  disabled: Boolean(state.busyKey),
+                                  onClick: () => saveProviderTuning(activeProfile, prov.id),
+                                },
+                                t.routingSaveTuneBtn,
+                              ),
+                            ),
+                          )
+                        : null,
+                      modelsOpen
+                        ? h(
+                            'div',
+                            { className: 'dshg-drawer' },
+                            provModels.length > 0
+                              ? provModels.map((m) =>
+                                  h(
+                                    'div',
+                                    { key: m.id, className: 'dshg-row' },
+                                    h(
+                                      'div',
+                                      { style: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 } },
+                                      h('span', { className: 'dshg-mono' }, m.id),
+                                      m.name && m.name !== m.id ? h('span', { className: 'dshg-sec-sub' }, m.name) : null,
+                                    ),
+                                    h(ToggleSwitch, {
+                                      on: !m.disabled,
+                                      busy: state.busyKey === `model-${prov.id}-${m.id}`,
+                                      title: `${prov.id}/${m.id}`,
+                                      onToggle: () =>
+                                        toggleModelState(activeProfile, prov.id, m.id, !m.disabled),
+                                    }),
+                                  ),
+                                )
+                              : h('div', { className: 'dshg-sec-sub' }, t.routingModelsEmpty),
                           )
                         : null,
                     )
@@ -2470,10 +3420,13 @@ window.__ModuleLoader__.load({
                   className: 'dshg-btn dshg-btn-sm',
                   onClick: () => patch({ showAddKey: !state.showAddKey, newKeySecret: '' }),
                 },
-                state.showAddKey ? t.cancelBtn : t.addKeyToggle,
+                state.showAddKey ? t.closeBtn : t.addKeyToggle,
               ),
             ),
             h('div', { className: 'dshg-sec-sub' }, t.credsAuditSub),
+            orphanKeySet.size > 0
+              ? h('div', { className: 'dshg-inline-feedback', 'data-tone': 'warn' }, t.routingOrphanHint(orphanKeySet.size))
+              : null,
             state.showAddKey
               ? h(
                   'div',
@@ -2525,9 +3478,12 @@ window.__ModuleLoader__.load({
                             '/credential-key',
                             { key: keyName, value: secret },
                             'write-custom-key',
-                            (r) => `已将 ${r.key} 单向写入 .credentials.yaml（绝不回显）`,
+                            (r, copy) => copy.keyWrittenToast(r.key),
                           )
-                          if (res && res.ok) patch({ newKeyName: '', showAddKey: false })
+                          if (res && res.ok) {
+                            patch({ newKeyName: '', showAddKey: false })
+                            fetchRouting(activeProfile)
+                          }
                         },
                       },
                       state.busyKey === 'write-custom-key' ? t.writingKeyBtn : t.writeKeyBtn,
@@ -2561,9 +3517,20 @@ window.__ModuleLoader__.load({
                           k.protected ? h(LockIcon, { size: 12 }) : null,
                           k.key,
                         ),
-                        k.protected
-                          ? h('span', { className: 'dshg-badge', 'data-tone': 'muted' }, t.credProtected)
-                          : h('span', { className: 'dshg-badge', 'data-tone': k.present ? 'ok' : 'blue' }, k.present ? t.credPresent : t.credEnvOnly),
+                        h(
+                          'div',
+                          { className: 'dshg-actions' },
+                          orphanKeySet.has(k.key)
+                            ? h('span', { className: 'dshg-badge', 'data-tone': 'warn' }, t.routingOrphanTag)
+                            : null,
+                          k.protected
+                            ? h('span', { className: 'dshg-badge', 'data-tone': 'muted' }, t.credProtected)
+                            : h(
+                                'span',
+                                { className: 'dshg-badge', 'data-tone': k.present ? 'ok' : 'blue' },
+                                k.present ? t.credPresent : t.credEnvOnly,
+                              ),
+                        ),
                       ),
                     ),
                   ),
@@ -2581,6 +3548,7 @@ window.__ModuleLoader__.load({
             t,
           }),
         )
+      }
 
       const renderSnapshotsTab = () =>
         h(
@@ -2600,7 +3568,7 @@ window.__ModuleLoader__.load({
                     '/snapshots/create',
                     { target: activeProfile, reason: `${activeProfile} 手动备份` },
                     'snap-create',
-                    (res) => `已创建快照 ${res.snapshot.id}`,
+                    (res, copy) => copy.snapCreatedToast(res.snapshot.id),
                   ),
               },
               state.busyKey === 'snap-create' ? t.snapCreating : t.snapCreateTargetBtn,
@@ -2647,7 +3615,7 @@ window.__ModuleLoader__.load({
                               ? h('span', { className: 'dshg-badge', 'data-tone': 'blue' }, s.pinLabel || t.snapPinnedBadge)
                               : null,
                           ),
-                          h('div', { className: 'dshg-mono' }, `${s.target} · ${formatTimeShort(s.createdAt)} · ${s.itemCount} files`),
+                          h('div', { className: 'dshg-mono' }, `${s.target} · ${formatTimeShort(s.createdAt)} · ${t.filesUnit(s.itemCount)}`),
                         ),
                         h(
                           'span',
@@ -2685,7 +3653,7 @@ window.__ModuleLoader__.load({
                                       '/snapshots/pin',
                                       { snapshotId: s.id, pinned: !s.pinned, pinLabel: s.pinned ? '' : '基线置顶' },
                                       `pin-${s.id}`,
-                                      (r) => (r.pinned ? '已置顶保护此快照' : '已取消快照置顶'),
+                                      (r, copy) => copy.snapPinnedToast(r.pinned),
                                     ),
                                 },
                                 s.pinned ? t.snapUnpinBtn : t.snapPinBtn,
@@ -2704,7 +3672,7 @@ window.__ModuleLoader__.load({
                                     '/snapshots/restore-config',
                                     { snapshotId: s.id },
                                     `restore-${s.id}`,
-                                    (res) => `已恢复 ${res.restoredFiles.length} 个配置文件（恢复前已自动备份 ${res.preRestoreId}）`,
+                                    (res, copy) => copy.snapRestoredToast(res.restoredFiles.length, res.preRestoreId),
                                   ),
                               },
                               state.busyKey === `restore-${s.id}` ? t.snapRestoring : t.snapRestoreBtn,
@@ -2880,13 +3848,13 @@ window.__ModuleLoader__.load({
                         h(
                           'span',
                           { className: 'dshg-badge', 'data-tone': sig.severity === 'error' ? 'warn' : 'blue' },
-                          `${String(sig.severity || '').toUpperCase()} ×${sig.count}`,
+                          `${translateSeverity(sig.severity, t)} ×${sig.count}`,
                         ),
                         h('span', { className: 'dshg-pill' }, sig.component || 'dsh'),
                         sig.lastSeen ? h('span', { className: 'dshg-mono' }, formatTimeShort(sig.lastSeen)) : null,
                       ),
                       h('div', { className: 'dshg-mono' }, sig.sample),
-                      sig.suggestion ? h('div', { className: 'dshg-sec-sub' }, sig.suggestion) : null,
+                      sig.suggestion ? h('div', { className: 'dshg-sec-sub' }, translateLogSuggestion(sig.suggestion, state.lang)) : null,
                     ),
                   ),
                 )
@@ -2934,17 +3902,17 @@ window.__ModuleLoader__.load({
                                 storagePlan: null,
                               }),
                           }),
-                          h('span', { style: { fontWeight: 600, color: 'var(--dshg-text)' } }, b.label),
+                          h('span', { style: { fontWeight: 600, color: 'var(--dshg-text)' } }, translateBucketLabel(b, state.lang)),
                           h(
                             'span',
                             {
                               className: 'dshg-badge',
                               'data-tone': b.safetyLevel === 'safe' ? 'ok' : b.safetyLevel === 'protected' ? 'muted' : 'blue',
                             },
-                            b.safetyLevel,
+                            translateSafetyLevel(b.safetyLevel, t),
                           ),
                         ),
-                        h('span', { className: 'dshg-mono' }, `${b.humanSize} (${b.fileCount})`),
+                        h('span', { className: 'dshg-mono dshg-nowrap' }, `${b.humanSize} (${b.fileCount})`),
                       ),
                       h(
                         'div',
@@ -3005,10 +3973,15 @@ window.__ModuleLoader__.load({
                   h(
                     'div',
                     { className: 'dshg-row' },
-                    h('strong', { style: { fontSize: 11.5 } }, `Dry-Run: ${state.storagePlan.itemCount} 文件 (${state.storagePlan.humanTotalSize})`),
-                    state.storagePlan.skippedSensitiveCount > 0
-                      ? h('span', { className: 'dshg-badge', 'data-tone': 'ok' }, `已跳过敏感 ${state.storagePlan.skippedSensitiveCount} 项`)
-                      : null,
+                    h(
+                      'strong',
+                      { style: { fontSize: 11.5 } },
+                      t.storageDryRunSummary(
+                        state.storagePlan.itemCount,
+                        state.storagePlan.humanTotalSize,
+                        state.storagePlan.skippedSensitiveCount,
+                      ),
+                    ),
                   ),
                   ...(state.storagePlan.items || []).slice(0, 6).map((it) =>
                     h('div', { key: it.relPath, className: 'dshg-mono' }, `[${it.bucket}] ${it.relPath} (${it.size} B)`),
@@ -3070,7 +4043,7 @@ window.__ModuleLoader__.load({
                       onChange: (e) =>
                         patch({ syncSections: { ...state.syncSections, [sec]: Boolean(e.target.checked) } }),
                     }),
-                    h('span', null, sec),
+                    h('span', null, translateSectionName(sec, t)),
                   ),
                 ),
               ),
@@ -3122,11 +4095,11 @@ window.__ModuleLoader__.load({
                         h(
                           'div',
                           { className: 'dshg-row' },
-                          h('strong', { style: { fontSize: 11.5 } }, sec.label),
+                          h('strong', { style: { fontSize: 11.5 } }, translateSectionName(sec.section, t)),
                           h(
                             'span',
                             { className: 'dshg-badge', 'data-tone': sec.diffCount > 0 ? 'warn' : 'ok' },
-                            `${sec.sourceCount} -> ${sec.targetCount} · 差异 ${sec.diffCount}`,
+                            t.diffSectionSummary(sec.sourceCount, sec.targetCount, sec.diffCount),
                           ),
                         ),
                         ...sec.items
@@ -3143,6 +4116,297 @@ window.__ModuleLoader__.load({
                     ),
                   )
               : h('div', { className: 'dshg-sec-sub' }, t.opsSyncEmptyHint),
+          ),
+
+          // 4. Host Security Baseline Audit
+          (() => {
+            const base = state.baselineData || {
+              posture: 'balanced',
+              counts: { high: 0, warn: 0, info: 0, pass: 0 },
+              checks: [],
+            }
+            const alertChecks = (base.checks || []).filter((c) => c.severity === 'high' || c.severity === 'warn')
+            const infoPassChecks = (base.checks || []).filter((c) => c.severity === 'pass' || c.severity === 'info')
+            const postureTone =
+              base.posture === 'review-needed'
+                ? 'warn'
+                : base.posture === 'permissive'
+                  ? 'blue'
+                  : 'ok'
+            return h(
+              'div',
+              { className: 'dshg-card' },
+              h(
+                'div',
+                { className: 'dshg-sec-head' },
+                h('span', null, t.opsBaselineTitle),
+                h(
+                  'div',
+                  { className: 'dshg-actions' },
+                  h('span', { className: 'dshg-badge', 'data-tone': postureTone }, translatePosture(base.posture, t)),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'dshg-btn dshg-btn-sm',
+                      disabled: Boolean(state.busyKey),
+                      onClick: () => fetchBaseline(activeProfile),
+                    },
+                    t.opsBaselineRescanBtn,
+                  ),
+                ),
+              ),
+              h('div', { className: 'dshg-sec-sub' }, t.opsBaselineSub),
+              h(
+                'div',
+                { className: 'dshg-pills' },
+                h('span', { className: 'dshg-badge', 'data-tone': (base.counts?.high || 0) > 0 ? 'warn' : 'ok' }, `${t.sevHigh} ${base.counts?.high || 0}`),
+                h('span', { className: 'dshg-badge', 'data-tone': (base.counts?.warn || 0) > 0 ? 'warn' : 'ok' }, `${t.sevWarn} ${base.counts?.warn || 0}`),
+                h('span', { className: 'dshg-badge', 'data-tone': 'blue' }, `${t.sevInfo} ${base.counts?.info || 0}`),
+                h('span', { className: 'dshg-badge', 'data-tone': 'ok' }, `${t.sevPass} ${base.counts?.pass || 0}`),
+              ),
+              alertChecks.length > 0
+                ? h(
+                    'div',
+                    { className: 'dshg-list' },
+                    ...alertChecks.map((ch, idx) => {
+                      const bc = translateBaselineCheck(ch, state.lang)
+                      return h(
+                        'div',
+                        { key: `${ch.code}-${idx}`, className: 'dshg-item' },
+                        h(
+                          'div',
+                          { className: 'dshg-item-title' },
+                          h('span', { className: 'dshg-badge', 'data-tone': 'warn' }, translateSeverity(ch.severity, t)),
+                          h('span', { className: 'dshg-pill' }, translateCategory(ch.category, t)),
+                          h('span', { style: { fontSize: 11.5 } }, bc.message),
+                        ),
+                        bc.suggestion ? h('div', { className: 'dshg-sec-sub' }, bc.suggestion) : null,
+                      )
+                    }),
+                  )
+                : null,
+              infoPassChecks.length > 0
+                ? h(
+                    'details',
+                    { className: 'dshg-boundary' },
+                    h('summary', null, h('span', null, t.opsBaselinePassToggle(infoPassChecks.length)), h(ChevronIcon, { size: 13 })),
+                    h(
+                      'div',
+                      { className: 'dshg-boundary-body' },
+                      ...infoPassChecks.map((ch, idx) => {
+                        const bc = translateBaselineCheck(ch, state.lang)
+                        return h(
+                          'div',
+                          { key: `pass-${ch.code}-${idx}`, className: 'dshg-row' },
+                          h('span', { className: 'dshg-pill' }, translateCategory(ch.category, t)),
+                          h('span', { style: { fontSize: 11, flex: 1 } }, bc.message),
+                        )
+                      }),
+                    ),
+                  )
+                : null,
+            )
+          })(),
+
+          // 5. Sanitized Blueprint Export & Guided Import
+          h(
+            'div',
+            { className: 'dshg-card' },
+            h(
+              'div',
+              { className: 'dshg-sec-head' },
+              h('span', null, t.opsBlueprintTitle),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dshg-btn dshg-btn-sm',
+                  onClick: () => patch({ showBlueprintImport: !state.showBlueprintImport }),
+                },
+                state.showBlueprintImport ? t.opsBlueprintCloseImport : t.opsBlueprintImportToggle,
+              ),
+            ),
+            h('div', { className: 'dshg-sec-sub' }, t.opsBlueprintSub),
+            h(
+              'div',
+              { className: 'dshg-actions', style: { flexWrap: 'wrap' } },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dshg-btn dshg-btn-sm dshg-btn-primary',
+                  disabled: Boolean(state.busyKey),
+                  onClick: () => exportBlueprintAction(activeProfile, 'download'),
+                },
+                t.opsBlueprintExportBtn,
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dshg-btn dshg-btn-sm',
+                  disabled: Boolean(state.busyKey),
+                  onClick: () => exportBlueprintAction(activeProfile, 'copy'),
+                },
+                t.opsBlueprintCopyBtn,
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dshg-btn dshg-btn-sm',
+                  disabled: Boolean(state.busyKey),
+                  onClick: () => exportBlueprintAction(activeProfile, 'save'),
+                },
+                t.opsBlueprintSaveBtn,
+              ),
+            ),
+            state.cardFeedback && state.cardFeedback.blueprint
+              ? h(
+                  'div',
+                  {
+                    className: 'dshg-inline-feedback',
+                    'data-tone': state.cardFeedback.blueprint.tone,
+                  },
+                  state.cardFeedback.blueprint.text,
+                )
+              : null,
+            state.showBlueprintImport
+              ? h(
+                  'div',
+                  { className: 'dshg-drawer' },
+                  h('textarea', {
+                    className: 'dshg-textarea',
+                    value: state.blueprintDraftJson,
+                    placeholder: t.opsBlueprintPastePlaceholder,
+                    onChange: (e) => patch({ blueprintDraftJson: e.target.value, blueprintPlan: null }),
+                  }),
+                  h(
+                    'div',
+                    { className: 'dshg-toolbar' },
+                    h(
+                      'div',
+                      { className: 'dshg-chk-grid' },
+                      ...['providers', 'mcp-servers', 'permissions', 'skills'].map((sec) =>
+                        h(
+                          'label',
+                          { key: sec, className: 'dshg-chk-label' },
+                          h('input', {
+                            type: 'checkbox',
+                            checked: Boolean(state.blueprintSections[sec]),
+                            onChange: (e) =>
+                              patch({
+                                blueprintSections: { ...state.blueprintSections, [sec]: Boolean(e.target.checked) },
+                                blueprintPlan: null,
+                              }),
+                          }),
+                          h('span', null, translateSectionName(sec, t)),
+                        ),
+                      ),
+                    ),
+                    h(
+                      'label',
+                      { className: 'dshg-chk-label' },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: Boolean(state.blueprintOverwrite),
+                        onChange: (e) => patch({ blueprintOverwrite: Boolean(e.target.checked), blueprintPlan: null }),
+                      }),
+                      h('span', null, t.opsBlueprintOverwrite),
+                    ),
+                  ),
+                  h(
+                    'div',
+                    { className: 'dshg-actions', style: { flexWrap: 'wrap', justifyContent: 'space-between' } },
+                    h(
+                      'label',
+                      { className: 'dshg-btn dshg-btn-sm', style: { cursor: 'pointer' } },
+                      t.opsBlueprintFileBtn,
+                      h('input', {
+                        type: 'file',
+                        accept: '.json,application/json',
+                        style: { display: 'none' },
+                        onChange: (e) => {
+                          const file = e.target.files && e.target.files[0]
+                          if (!file) return
+                          const reader = new FileReader()
+                          reader.onload = () => {
+                            patch({ blueprintDraftJson: String(reader.result || ''), blueprintPlan: null })
+                          }
+                          reader.readAsText(file)
+                        },
+                      }),
+                    ),
+                    h(
+                      'div',
+                      { className: 'dshg-actions' },
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'dshg-btn dshg-btn-sm',
+                          disabled: Boolean(state.busyKey || !state.blueprintDraftJson.trim()),
+                          onClick: () => previewBlueprintAction(activeProfile),
+                        },
+                        t.opsBlueprintPreviewBtn,
+                      ),
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'dshg-btn dshg-btn-sm dshg-btn-primary',
+                          disabled: Boolean(
+                            state.busyKey ||
+                              !state.blueprintPlan ||
+                              !state.blueprintPlan.ok ||
+                              state.blueprintPlan.totalChanges === 0,
+                          ),
+                          onClick: () => applyBlueprintAction(activeProfile),
+                        },
+                        t.opsBlueprintApplyBtn,
+                      ),
+                    ),
+                  ),
+                  state.blueprintPlan && state.blueprintPlan.ok
+                    ? h(
+                        'div',
+                        { className: 'dshg-preview-box' },
+                        h(
+                          'strong',
+                          { style: { fontSize: 11.5 } },
+                          t.bpPreHeader(profileLabel(state.blueprintPlan.target), state.blueprintPlan.totalChanges),
+                        ),
+                        h(
+                          'div',
+                          { className: 'dshg-sec-sub' },
+                          t.bpPreDetail(
+                            state.blueprintPlan.providers.add.length,
+                            state.blueprintPlan.providers.update.length,
+                            state.blueprintPlan.mcpServers.add.length,
+                            state.blueprintPlan.mcpServers.update.length,
+                            state.blueprintPlan.permissions.willChange,
+                            state.blueprintPlan.skills.update.length,
+                          ),
+                        ),
+                        state.blueprintPlan.missingDependencies.length > 0
+                          ? h(
+                              'div',
+                              { className: 'dshg-mono' },
+                              t.bpPreMissingDeps(state.blueprintPlan.missingDependencies.map((d) => d.name).join(', ')),
+                            )
+                          : null,
+                        state.blueprintPlan.missingCredentials.length > 0
+                          ? h(
+                              'div',
+                              { className: 'dshg-mono' },
+                              t.bpPreMissingCreds(state.blueprintPlan.missingCredentials.join(', ')),
+                            )
+                          : null,
+                      )
+                    : null,
+                )
+              : null,
           ),
 
           h(BoundaryDisclosure, {
@@ -3204,7 +4468,7 @@ window.__ModuleLoader__.load({
                 title: t.refresh,
                 disabled: state.loading,
                 onClick: () => {
-                  patch({ scenesLoaded: false, opsLoaded: false })
+                  patch({ scenesLoaded: false, opsLoaded: false, routingLoaded: false, cardFeedback: {} })
                   fetchOverview(true)
                 },
               },
@@ -3215,15 +4479,53 @@ window.__ModuleLoader__.load({
               {
                 type: 'button',
                 className: 'dshg-btn',
-                onClick: () => patch({ lang: state.lang === 'zh' ? 'en' : 'zh' }),
+                onClick: () => patch({ lang: state.lang === 'zh' ? 'en' : 'zh', notice: '', error: '', cardFeedback: {} }),
               },
               t.langSwitch,
             ),
           ),
         ),
 
-        state.error ? h('div', { className: 'dshg-error' }, state.error) : null,
-        state.notice ? h('div', { className: 'dshg-notice' }, state.notice) : null,
+        data && (state.error || state.notice)
+          ? h(
+              'div',
+              { className: 'dshg-toast-sticky' },
+              state.error
+                ? h(
+                    'div',
+                    { className: 'dshg-error', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
+                    h('span', null, state.error),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'dshg-btn dshg-btn-sm',
+                        style: { padding: '1px 6px', minHeight: 0 },
+                        onClick: () => patch({ error: '' }),
+                      },
+                      '×',
+                    ),
+                  )
+                : null,
+              state.notice
+                ? h(
+                    'div',
+                    { className: 'dshg-notice', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
+                    h('span', null, state.notice),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'dshg-btn dshg-btn-sm',
+                        style: { padding: '1px 6px', minHeight: 0 },
+                        onClick: () => patch({ notice: '' }),
+                      },
+                      '×',
+                    ),
+                  )
+                : null,
+            )
+          : null,
 
         // Status row
         data
@@ -3340,7 +4642,8 @@ window.__ModuleLoader__.load({
           ? h(
               'div',
               { className: 'dshg-empty' },
-              h('div', { style: { fontSize: 12 } }, state.error),
+              h('strong', { style: { fontSize: 12.5 } }, t.loadFailedTitle),
+              h('div', { style: { fontSize: 11.5 } }, t.loadFailedHint(state.error)),
               h('button', { type: 'button', className: 'dshg-btn', onClick: () => fetchOverview(true) }, t.retry),
             )
           : null,
@@ -3359,7 +4662,7 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { style: { display: 'flex', gap: 10 } },
-            h('a', { href: releaseUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Releases'),
+            h('a', { href: RELEASES_ALL_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Releases'),
             h('a', { href: repoUrl, target: '_blank', rel: 'noopener noreferrer' }, t.footerHome),
           ),
         ),

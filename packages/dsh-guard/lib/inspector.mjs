@@ -20,7 +20,7 @@ import {
   validateProfileName,
 } from './governance.mjs';
 
-export const PACKAGE_VERSION = '2.5.0';
+export const PACKAGE_VERSION = '2.6.0';
 export const DESKTOP_RELEASE_VERSION = '2.4.3';
 export const REPO_URL = 'https://github.com/gluztm/DSHGuard';
 export const RELEASE_URL = `https://github.com/gluztm/DSHGuard/releases/tag/${DESKTOP_RELEASE_VERSION}`;
@@ -180,7 +180,7 @@ export function locateGuardInstallation(options = {}) {
   };
 }
 
-function unquoteYamlScalar(raw) {
+export function unquoteYamlScalar(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
   if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
@@ -193,7 +193,7 @@ function unquoteYamlScalar(raw) {
   return s;
 }
 
-function stripYamlComment(line) {
+export function stripYamlComment(line) {
   let inSingle = false;
   let inDouble = false;
   let escaped = false;
@@ -224,7 +224,7 @@ function stripYamlComment(line) {
   return line.replace(/\s+$/, '');
 }
 
-function splitKeyValue(trimmed) {
+export function splitKeyValue(trimmed) {
   let inSingle = false;
   let inDouble = false;
   let escaped = false;
@@ -280,7 +280,7 @@ function parseSimpleScalar(rawVal) {
  * Indentation-driven lightweight YAML parser tailored for Cordis cordis.patch.yml / cordis.yml.
  * Preserves top-level patch structure (`- insert:` and `- id:`) without executing YAML tags.
  */
-function parseYamlStructure(text) {
+export function parseYamlStructure(text) {
   if (!text) return [];
   const rawLines = text.replace(/\r\n/g, '\n').split('\n');
   const tokens = [];
@@ -430,7 +430,7 @@ function parseYamlStructure(text) {
   return parsed ?? [];
 }
 
-function collectPatchNodes(parsed) {
+export function collectPatchNodes(parsed) {
   const list = Array.isArray(parsed)
     ? parsed
     : Array.isArray(parsed?.plugins)
@@ -1988,3 +1988,29 @@ export {
   redactLogLine,
   restoreRecycleBatch,
 } from './hygiene.mjs';
+
+export {
+  CACHE_RETENTION_VALUES,
+  DISABLED_MODEL_TAG,
+  SUPPORTED_PROTOCOLS,
+  THINKING_LEVELS,
+  formatRoutingText,
+  inspectModelRouting,
+  parsePiAiRoutingDoc,
+  sanitizeUrlForDisplay,
+  toggleModelEntry,
+  tuneProviderRouting,
+} from './routing.mjs';
+
+export {
+  BLUEPRINT_KIND,
+  BLUEPRINT_SCHEMA_VERSION,
+  BLUEPRINT_SECTIONS,
+  applyBlueprintImport,
+  exportSanitizedBlueprint,
+  formatBaselineText,
+  formatBlueprintPlanText,
+  inspectSecurityBaseline,
+  planBlueprintImport,
+  validateBlueprint,
+} from './baseline.mjs';
