@@ -5,13 +5,20 @@ import {
   PACKAGE_VERSION,
   applyBlueprintImport,
   applyScene,
+  approveAndExecuteChangePlan,
+  buildHealthSummaryProjection,
+  cancelChangePlan,
+  createChangePlan,
+  createEscalationTicket,
   createSnapshot,
   detectActiveProfile,
   executeStorageCleanup,
   exportSanitizedBlueprint,
   formatBaselineText,
   formatBlueprintPlanText,
+  formatChangePlansText,
   formatContextAuditText,
+  formatHealthSummaryText,
   formatHealthText,
   formatLogRadarText,
   formatMcpProbeText,
@@ -20,6 +27,7 @@ import {
   formatScenesText,
   formatSnapshotsText,
   formatStorageHygieneText,
+  formatTicketsText,
   inspectContextAudit,
   inspectHealth,
   inspectLogRadar,
@@ -28,6 +36,8 @@ import {
   inspectSecurityBaseline,
   inspectSnapshots,
   inspectStorageHygiene,
+  listChangePlans,
+  listEscalationTickets,
   listScenes,
   normalizeProfileTarget,
   openGuard,
@@ -38,9 +48,12 @@ import {
   repairBrokenModuleLinks,
   resolveDshHome,
   restoreRecycleBatch,
+  suggestEscalationTickets,
   syncProfileSections,
   toggleModelEntry,
   tuneProviderRouting,
+  updateEscalationTicket,
+  writeHealthSummaryProjection,
 } from '../lib/inspector.mjs'
 
 function parseArgs(argv) {
@@ -64,6 +77,18 @@ function parseArgs(argv) {
     reasoning: undefined,
     cacheRetention: undefined,
     blueprintAction: '',
+    subAction: '',
+    subArgId: '',
+    writeFlag: false,
+    planOp: '',
+    planScene: '',
+    planReason: '',
+    ticketCategory: '',
+    ticketPriority: 'normal',
+    ticketTitle: '',
+    ticketDetail: '',
+    ticketStatus: '',
+    ticketNote: '',
     outFile: '',
     inFile: '',
     buckets: [],
@@ -90,6 +115,44 @@ function parseArgs(argv) {
       opts.recycle = true
     } else if (arg === '--overwrite') {
       opts.overwrite = true
+    } else if (arg === '--write') {
+      opts.writeFlag = true
+    } else if (arg === '--op' && i + 1 < argv.length) {
+      opts.planOp = argv[++i]
+    } else if (arg.startsWith('--op=')) {
+      opts.planOp = arg.slice('--op='.length)
+    } else if (arg === '--scene' && i + 1 < argv.length) {
+      opts.planScene = argv[++i]
+    } else if (arg.startsWith('--scene=')) {
+      opts.planScene = arg.slice('--scene='.length)
+    } else if (arg === '--reason' && i + 1 < argv.length) {
+      opts.planReason = argv[++i]
+    } else if (arg.startsWith('--reason=')) {
+      opts.planReason = arg.slice('--reason='.length)
+    } else if (arg === '--category' && i + 1 < argv.length) {
+      opts.ticketCategory = argv[++i]
+    } else if (arg.startsWith('--category=')) {
+      opts.ticketCategory = arg.slice('--category='.length)
+    } else if (arg === '--priority' && i + 1 < argv.length) {
+      opts.ticketPriority = argv[++i]
+    } else if (arg.startsWith('--priority=')) {
+      opts.ticketPriority = arg.slice('--priority='.length)
+    } else if (arg === '--title' && i + 1 < argv.length) {
+      opts.ticketTitle = argv[++i]
+    } else if (arg.startsWith('--title=')) {
+      opts.ticketTitle = arg.slice('--title='.length)
+    } else if (arg === '--detail' && i + 1 < argv.length) {
+      opts.ticketDetail = argv[++i]
+    } else if (arg.startsWith('--detail=')) {
+      opts.ticketDetail = arg.slice('--detail='.length)
+    } else if (arg === '--status' && i + 1 < argv.length) {
+      opts.ticketStatus = argv[++i]
+    } else if (arg.startsWith('--status=')) {
+      opts.ticketStatus = arg.slice('--status='.length)
+    } else if (arg === '--note' && i + 1 < argv.length) {
+      opts.ticketNote = argv[++i]
+    } else if (arg.startsWith('--note=')) {
+      opts.ticketNote = arg.slice('--note='.length)
     } else if (arg === '--disabled') {
       opts.toggleDisabled = true
     } else if (arg === '--enabled') {
@@ -190,6 +253,13 @@ function parseArgs(argv) {
   if (opts.command === 'blueprint' || opts.command === 'bp') {
     if (positionals[1]) opts.blueprintAction = positionals[1].toLowerCase()
   }
+  if (opts.command === 'plans' || opts.command === 'plan' || opts.command === 'tickets' || opts.command === 'ticket') {
+    if (positionals[1]) opts.subAction = positionals[1].toLowerCase()
+    if (positionals[2]) opts.subArgId = positionals[2]
+  }
+  if (opts.command === 'summary' && positionals[1]) {
+    opts.target = positionals[1]
+  }
   return opts
 }
 
@@ -215,6 +285,9 @@ function printHelp() {
       '  dsh-guard routing [--target desktop|web] [--toggle prov/model --disabled|--enabled] [--tune prov --reasoning LVL --cache MODE] [--dry-run] [--json]',
       '  dsh-guard baseline [--target desktop|web|all] [--dsh-home PATH] [--json]',
       '  dsh-guard blueprint [export|preview|import] [--target desktop|web] [--out FILE | --in FILE] [--sections s1,s2] [--overwrite] [--dry-run] [--json]',
+      '  dsh-guard summary [--target desktop|web] [--write] [--json]',
+      '  dsh-guard plans [list|create|approve ID|cancel ID] [--op OP] [--scene ID] [--target desktop|web] [--json]',
+      '  dsh-guard tickets [list|suggest|create|update ID] [--category CAT] [--title TXT] [--status ST] [--json]',
       '  dsh-guard snapshots [--target desktop|web] [--limit N] [--json]',
       '  dsh-guard backup [desktop|web] [--dsh-home PATH] [--json]',
       '  dsh-guard repair [desktop|web] [--dsh-home PATH] [--json]',
@@ -415,6 +488,86 @@ async function main() {
           ? `已导出脱敏蓝图至 ${res.savedPath} (${res.blueprint.providers.length} 提供商, ${res.blueprint.mcpServers.length} MCP)`
           : JSON.stringify(res.blueprint, null, 2),
     )
+    return
+  }
+
+  if (opts.command === 'summary') {
+    const res = opts.writeFlag
+      ? writeHealthSummaryProjection(dshHome, { target: activeTarget })
+      : { ok: true, relPath: 'guard-state/health-summary.json', summary: buildHealthSummaryProjection(dshHome, { target: activeTarget }) }
+    console.log(opts.json ? JSON.stringify(res, null, 2) : formatHealthSummaryText(res.summary))
+    return
+  }
+
+  if (opts.command === 'plans' || opts.command === 'plan') {
+    const act = opts.subAction || 'list'
+    if (act === 'create') {
+      const params = opts.planScene ? { sceneId: opts.planScene } : {}
+      const res = createChangePlan(dshHome, {
+        operation: opts.planOp || (opts.planScene ? 'scene-apply' : 'repair-links'),
+        target: activeTarget,
+        params,
+        reason: opts.planReason || 'CLI dsh-guard plans create',
+        requestedBy: 'cli',
+      })
+      console.log(opts.json ? JSON.stringify(res, null, 2) : res.ok ? `已创建变更单 ${res.plan.planId}: ${res.plan.summary}` : res.error)
+      if (!res.ok) process.exitCode = 1
+      return
+    }
+    if (act === 'approve') {
+      const res = approveAndExecuteChangePlan(dshHome, opts.subArgId, { approvedBy: 'cli' })
+      console.log(opts.json ? JSON.stringify(res, null, 2) : res.ok ? res.message : res.error)
+      if (!res.ok) process.exitCode = 1
+      return
+    }
+    if (act === 'cancel') {
+      const res = cancelChangePlan(dshHome, opts.subArgId, { cancelledBy: 'cli', reason: opts.planReason })
+      console.log(opts.json ? JSON.stringify(res, null, 2) : res.ok ? `已取消变更单 ${res.plan.planId}` : res.error)
+      if (!res.ok) process.exitCode = 1
+      return
+    }
+    const report = listChangePlans(dshHome, { limit: opts.limit })
+    console.log(opts.json ? JSON.stringify(report, null, 2) : formatChangePlansText(report))
+    return
+  }
+
+  if (opts.command === 'tickets' || opts.command === 'ticket') {
+    const act = opts.subAction || 'list'
+    if (act === 'suggest') {
+      const res = suggestEscalationTickets(dshHome, { target: activeTarget })
+      console.log(
+        opts.json
+          ? JSON.stringify(res, null, 2)
+          : res.suggestions.length === 0
+            ? '当前运行端暂无带外工单建议。'
+            : res.suggestions.map((s, idx) => `${idx + 1}. [${s.category}/${s.priority}] ${s.title}`).join('\n'),
+      )
+      return
+    }
+    if (act === 'create') {
+      const res = createEscalationTicket(dshHome, {
+        category: opts.ticketCategory || 'host-restart',
+        priority: opts.ticketPriority || 'normal',
+        target: activeTarget,
+        title: opts.ticketTitle,
+        detail: opts.ticketDetail,
+        requestedBy: 'cli',
+      })
+      console.log(opts.json ? JSON.stringify(res, null, 2) : res.ok ? `已创建带外工单 ${res.ticket.ticketId}: ${res.ticket.title}` : res.error)
+      if (!res.ok) process.exitCode = 1
+      return
+    }
+    if (act === 'update') {
+      const res = updateEscalationTicket(dshHome, opts.subArgId, {
+        status: opts.ticketStatus || 'resolved',
+        resolutionNote: opts.ticketNote,
+      })
+      console.log(opts.json ? JSON.stringify(res, null, 2) : res.ok ? `已更新工单 ${res.ticket.ticketId} -> ${res.ticket.status}` : res.error)
+      if (!res.ok) process.exitCode = 1
+      return
+    }
+    const report = listEscalationTickets(dshHome, { limit: opts.limit })
+    console.log(opts.json ? JSON.stringify(report, null, 2) : formatTicketsText(report))
     return
   }
 

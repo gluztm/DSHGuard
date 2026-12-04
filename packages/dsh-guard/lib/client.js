@@ -14,8 +14,8 @@ window.__ModuleLoader__.load({
 
     const SIDE_ID = 'dsh-guard'
     const API_BASE = 'api/dsh-guard'
-    const STYLE_ID = 'dsh-guard-panel-styles-v261'
-    const VERSION = '2.6.0'
+    const STYLE_ID = 'dsh-guard-panel-styles-v270'
+    const VERSION = '2.7.0'
     const DESKTOP_VERSION = '2.4.3'
     const REPO_FALLBACK = 'https://github.com/gluztm/DSHGuard'
     const RELEASES_ALL_URL = 'https://github.com/gluztm/DSHGuard/releases'
@@ -35,7 +35,7 @@ window.__ModuleLoader__.load({
     const COPY = {
       zh: {
         brand: 'DSH 守护伴生',
-        subtitle: '运行时底座 · 模型路由 · 安全基线 · 蓝图 · 快照',
+        subtitle: '底座健康 · 路由 · 基线 · 蓝图 · 协同',
         guideDesc: '自动识别当前宿主（桌面端 / Web 端），内置依赖自愈、插件/MCP 启停与探活、无密钥模型路由健康矩阵、安全基线与脱敏蓝图迁移、上下文治理及快照回滚。',
         versionPill: `v${VERSION}`,
         refresh: '刷新',
@@ -289,10 +289,46 @@ window.__ModuleLoader__.load({
         storageDryRunSummary: (cnt, size, skipped) =>
           `预检结果：预计移入回收站 ${cnt} 个文件（${size}），已跳过敏感凭据 ${skipped} 项`,
         diffSectionSummary: (s, tCnt, d) => `${s} -> ${tCnt} · 差异 ${d}`,
+        snapManualReason: (prof) => `${prof} 手动备份`,
+        snapQuickReason: (prof) => `${prof} 总览快捷备份`,
+        snapPinDefaultLabel: '基线置顶',
+        overviewContractLine: (plans, tickets) => `协同契约：待审变更单 ${plans} · 未结带外工单 ${tickets}`,
+        opsContractTitle: '开放治理协同与带外工单 (Governance Contract)',
+        opsContractSub: '面向主代理与原生桌面端的标准接口：同步 guard-state/health-summary.json 态势投影、审批 L1/L2 变更单，以及升级带外重型工单。',
+        opsContractSyncBtn: '同步态势投影',
+        opsContractSummaryLine: (ts) => (ts ? `最近投影：${ts}` : '态势投影将在读取或变更后自动同步。'),
+        opsContractPlansTitle: 'L1 / L2 变更单审批队列',
+        opsContractNewPlanBtn: '发起变更单',
+        opsContractClosePlanBtn: '收起发起',
+        opsContractPlansEmpty: '暂无待审或近期变更单。',
+        opsContractPlanCreateBtn: '生成待审变更单 (Dry-Run)',
+        opsContractPlanApproveBtn: '批准并执行',
+        opsContractPlanCancelBtn: '取消',
+        opsContractReasonPlaceholder: '变更原因或备注（可选）…',
+        opsContractRollbackTag: (id) => `回滚锚点 ${id}`,
+        opsContractTicketsTitle: '带外重型动作工单',
+        opsContractNewTicketBtn: '新建工单',
+        opsContractCloseTicketBtn: '收起工单',
+        opsContractTicketsEmpty: '暂无带外升级工单。',
+        opsContractSuggestHeader: '智能体检建议升级工单',
+        opsContractOneClickTicketBtn: '转成工单',
+        opsContractTicketTitlePlaceholder: '工单标题（严禁含密钥，如：清理被锁定的扩展目录）',
+        opsContractTicketDetailPlaceholder: '补充说明或建议处置步骤（可选）…',
+        opsContractTicketCreateBtn: '提交带外工单',
+        opsContractTicketAckBtn: '已确认',
+        opsContractTicketResolveBtn: '标记已解决',
+        opsContractTicketDismissBtn: '忽略',
+        opsContractHandoverBtn: '交由桌面端处理',
+        contractSummarySyncedToast: (plans, tickets) => `已更新态势投影 health-summary.json（待审变更 ${plans} · 未结工单 ${tickets}）`,
+        contractPlanCreatedToast: (id) => `已生成待审变更单 ${id}（尚未改写配置）`,
+        contractPlanApprovedToast: (id, snap) => `已批准并执行变更单 ${id}${snap ? `（回滚快照 ${snap}）` : ''}`,
+        contractPlanCancelledToast: (id) => `已取消变更单 ${id}`,
+        contractTicketCreatedToast: (id, dedup) => (dedup ? `已复用未结工单 ${id}` : `已创建带外工单 ${id}`),
+        contractTicketUpdatedToast: (id, st) => `已更新工单 ${id} 状态 -> ${st}`,
       },
       en: {
         brand: 'DSH Companion',
-        subtitle: 'Control · Routing · Baseline · Blueprint',
+        subtitle: 'Control · Routing · Baseline · Contract',
         guideDesc: 'Auto-detects active host (Desktop / Web): symlink repair, plugin & MCP toggles/probe, keyless routing matrix, security baseline & sanitized blueprint migration, context governance, and snapshots.',
         versionPill: `v${VERSION}`,
         refresh: 'Refresh',
@@ -546,6 +582,42 @@ window.__ModuleLoader__.load({
         storageDryRunSummary: (cnt, size, skipped) =>
           `Dry-Run: ${cnt} file(s) (${size}) ready to recycle · skipped ${skipped} sensitive backup(s)`,
         diffSectionSummary: (s, tCnt, d) => `${s} -> ${tCnt} · ${d} diff`,
+        snapManualReason: (prof) => `${prof} manual backup`,
+        snapQuickReason: (prof) => `${prof} quick backup`,
+        snapPinDefaultLabel: 'Pinned baseline',
+        overviewContractLine: (plans, tickets) => `Contract: ${plans} pending plan(s) · ${tickets} open ticket(s)`,
+        opsContractTitle: 'Governance Contract & Escalation Tickets',
+        opsContractSub: 'Standardized interface for coordinator agents & the native desktop app: sync health-summary.json, approve L1/L2 change plans, and escalate out-of-band tickets.',
+        opsContractSyncBtn: 'Sync Health Summary',
+        opsContractSummaryLine: (ts) => (ts ? `Last synced: ${ts}` : 'Summary projection auto-syncs on load and mutations.'),
+        opsContractPlansTitle: 'L1 / L2 Change Plans',
+        opsContractNewPlanBtn: 'New Change Plan',
+        opsContractClosePlanBtn: 'Close Form',
+        opsContractPlansEmpty: 'No pending or recent change plans.',
+        opsContractPlanCreateBtn: 'Create Pending Plan (Dry-Run)',
+        opsContractPlanApproveBtn: 'Approve & Execute',
+        opsContractPlanCancelBtn: 'Cancel',
+        opsContractReasonPlaceholder: 'Optional reason or note…',
+        opsContractRollbackTag: (id) => `Rollback ${id}`,
+        opsContractTicketsTitle: 'Out-of-Band Escalation Tickets',
+        opsContractNewTicketBtn: 'New Ticket',
+        opsContractCloseTicketBtn: 'Close Form',
+        opsContractTicketsEmpty: 'No escalation tickets yet.',
+        opsContractSuggestHeader: 'Suggested Out-of-Band Tickets',
+        opsContractOneClickTicketBtn: 'Create Ticket',
+        opsContractTicketTitlePlaceholder: 'Ticket title (zero secrets, e.g. Unlock busy folder)',
+        opsContractTicketDetailPlaceholder: 'Optional detail or suggested action…',
+        opsContractTicketCreateBtn: 'Submit Ticket',
+        opsContractTicketAckBtn: 'Acknowledge',
+        opsContractTicketResolveBtn: 'Mark Resolved',
+        opsContractTicketDismissBtn: 'Dismiss',
+        opsContractHandoverBtn: 'Open Desktop App',
+        contractSummarySyncedToast: (plans, tickets) => `Updated health-summary.json (${plans} pending plans · ${tickets} open tickets)`,
+        contractPlanCreatedToast: (id) => `Created pending change plan ${id} (no disk write yet)`,
+        contractPlanApprovedToast: (id, snap) => `Approved & executed ${id}${snap ? ` (rollback ${snap})` : ''}`,
+        contractPlanCancelledToast: (id) => `Cancelled change plan ${id}`,
+        contractTicketCreatedToast: (id, dedup) => (dedup ? `Reused open ticket ${id}` : `Created escalation ticket ${id}`),
+        contractTicketUpdatedToast: (id, st) => `Updated ticket ${id} -> ${st}`,
       },
     }
 
@@ -565,7 +637,165 @@ window.__ModuleLoader__.load({
       if (msg === 'invalid_json' || msg === 'invalid_json_object') {
         return isEn ? 'Input is not a valid JSON object' : '输入内容不是合法的 JSON 对象格式'
       }
+      if (isEn) {
+        const lastModelMatch = msg.match(/^提供商\s+(\S+)\s+至少需保留\s+1\s+个启用模型，无法停用最后一个活跃模型\s+(.+)$/)
+        if (lastModelMatch) {
+          return `Provider "${lastModelMatch[1]}" requires at least 1 active model; cannot disable the sole active model "${lastModelMatch[2]}".`
+        }
+        const secretBpMatch = msg.match(/^拒绝导入未脱敏蓝图:\s*(.+)$/)
+        if (secretBpMatch) {
+          const detail = secretBpMatch[1]
+            .replace(/^蓝图包含敏感字段\s*/, 'Blueprint contains sensitive field ')
+            .replace(/^蓝图内容命中敏感凭据模式\s*/, 'Blueprint matches secret pattern ')
+          return `Rejected unsanitized blueprint: ${detail}`
+        }
+        const kindBpMatch = msg.match(/^无效的蓝图类型\s+kind=(.+)$/)
+        if (kindBpMatch) {
+          return `Invalid blueprint kind=${kindBpMatch[1]} (expected dsh-guard-sanitized-blueprint)`
+        }
+        if (/^变更单\s+\S+\s+当前状态为\s+/.test(msg)) {
+          return msg.replace(/^变更单\s+(\S+)\s+当前状态为\s+(\S+)，无法重复审批执行$/, 'Change plan $1 is already "$2" and cannot be executed again.')
+        }
+        if (/^工单标题不能为空$/.test(msg)) return 'Ticket title cannot be empty.'
+        if (/^未找到变更单\s+/.test(msg)) return msg.replace(/^未找到变更单\s+/, 'Change plan not found: ')
+        if (/^未找到工单\s+/.test(msg)) return msg.replace(/^未找到工单\s+/, 'Ticket not found: ')
+      }
       return msg
+    }
+
+    function translateIssueText(raw, lang) {
+      const msg = String(raw || '').trim()
+      if (lang !== 'en' || !msg) return msg
+      if (/^配置中引用的凭据键缺失:\s*(.+)$/.test(msg)) {
+        return msg.replace(/^配置中引用的凭据键缺失:\s*/, 'Missing credential key referenced in config: ')
+      }
+      if (/^(.+) 存在 (\d+) 处断裂符号链接/.test(msg)) {
+        return msg.replace(/^(.+?) 存在 (\d+) 处断裂符号链接.*$/, '$1 has $2 broken module symlink(s)')
+      }
+      if (/^缺少包\s*/.test(msg)) {
+        return msg.replace(/^缺少包\s*/, 'Missing package(s): ')
+      }
+      return msg
+    }
+
+    function translateContextRec(raw, lang) {
+      const msg = String(raw || '').trim()
+      if (lang !== 'en' || !msg) return msg
+      const mcpMatch = msg.match(/^当前已启用\s+(\d+)\s+台 MCP 服务/)
+      if (mcpMatch) return `${mcpMatch[1]} MCP server(s) enabled; disabling low-frequency servers reduces per-turn tool schema tokens.`
+      const skMatch = msg.match(/^共有\s+(\d+)\s+个技能对模型可见/)
+      if (skMatch) return `${skMatch[1]} skill(s) are currently model-visible; switch low-frequency user skills to manual / slash-command only.`
+      const kbMatch = msg.match(/^全局常驻注入文件合计\s+(\d+)\s+KB/)
+      if (kbMatch) return `Always-injected prompt files total ${kbMatch[1]} KB; trim prompt-inject.md or MEMORY.md to avoid context bloat.`
+      const plMatch = msg.match(/^已启用\s+(\d+)\s+个第三方插件/)
+      if (plMatch) return `${plMatch[1]} third-party plugins enabled; disable unused heavy extensions if startup feels slow.`
+      if (/轻量健康区间/.test(msg)) return 'Always-injected prompts, MCP count, and skill visibility are within a healthy lightweight range.'
+      return msg
+    }
+
+    function translatePromptLabel(label, lang) {
+      const s = String(label || '')
+      if (lang !== 'en') return s
+      if (s === 'prompt-inject.md (全局注入)') return 'prompt-inject.md (Global Inject)'
+      if (s === 'MEMORY.md (全局长期记忆)') return 'MEMORY.md (Long-Term Memory)'
+      return s.replace(/\((\d+)\s*个\)/, '($1 files)')
+    }
+
+    function translateSkillSource(label, lang) {
+      const s = String(label || '')
+      if (lang !== 'en') return s
+      return s
+        .replace(/^插件\s*·\s*/, 'Plugin · ')
+        .replace(/^用户输入\s*\(/, 'User (')
+        .replace(/^全局\s*\(/, 'Global (')
+    }
+
+    function translateDiffSummary(text, lang) {
+      const s = String(text || '')
+      if (lang !== 'en' || !s) return s
+      return s
+        .replace(/^\[已禁用\]\s*/, '[disabled] ')
+        .replace('权限策略配置', 'Permission policy')
+        .replace(/\((\d+)\s*行\)/, '($1 lines)')
+    }
+
+    function translatePinLabel(label, lang) {
+      const s = String(label || '').trim()
+      if (lang !== 'en') return s
+      if (s === '基线置顶') return 'Pinned baseline'
+      return s
+    }
+
+    function translateSnapshotReason(reason, lang) {
+      const s = String(reason || '').trim()
+      if (lang !== 'en' || !s) return s
+      return s
+        .replace(/^(web|desktop)\s+手动备份$/, '$1 manual backup')
+        .replace(/^(web|desktop)\s+总览快捷备份$/, '$1 quick backup')
+        .replace(/^微调\s+(\S+)\s+路由参数前自动快照$/, 'Auto-snapshot before tuning $1 route')
+        .replace(/^切换模型\s+(\S+)\s+前自动快照$/, 'Auto-snapshot before toggling model $1')
+        .replace(/^切换场景「(.+?)」\([^)]+\)\s*前自动快照$/, 'Auto-snapshot before switching scene "$1"')
+        .replace(/^导入脱敏蓝图前自动快照$/, 'Auto-snapshot before importing blueprint')
+    }
+
+    function translateContractOp(op, lang) {
+      const ZH = {
+        'scene-apply': '应用工作场景',
+        'toggle-entry': '插件 / MCP 开关',
+        'mcp-timeout': 'MCP 超时调整',
+        'routing-toggle-model': '模型启停',
+        'routing-tune': '路由参数微调',
+        'snapshot-restore': '快照还原',
+        'storage-recycle': '存储可逆回收',
+        'repair-links': '修复断链',
+      }
+      const EN = {
+        'scene-apply': 'Apply Scene',
+        'toggle-entry': 'Toggle Plugin/MCP',
+        'mcp-timeout': 'Tune MCP Timeout',
+        'routing-toggle-model': 'Toggle Model',
+        'routing-tune': 'Tune Route',
+        'snapshot-restore': 'Restore Snapshot',
+        'storage-recycle': 'Recycle Storage',
+        'repair-links': 'Repair Symlinks',
+      }
+      return (lang === 'en' ? EN : ZH)[op] || op
+    }
+
+    function translateContractPlanStatus(st, lang) {
+      const ZH = { pending: '待审批', executed: '已执行', cancelled: '已取消', expired: '已过期', failed: '失败' }
+      const EN = { pending: 'Pending', executed: 'Executed', cancelled: 'Cancelled', expired: 'Expired', failed: 'Failed' }
+      return (lang === 'en' ? EN : ZH)[st] || st
+    }
+
+    function translateTicketCategory(cat, lang) {
+      const ZH = {
+        'process-unlock': '解锁占用进程',
+        'cold-package-op': '冷安装 / 卸载包',
+        'vault-dpapi': 'DPAPI 凭据保险箱',
+        'runtime-upgrade': '运行时升级',
+        'host-restart': '重启宿主生效',
+      }
+      const EN = {
+        'process-unlock': 'Unlock Busy Process',
+        'cold-package-op': 'Cold Package Install',
+        'vault-dpapi': 'DPAPI Credential Vault',
+        'runtime-upgrade': 'Runtime Upgrade',
+        'host-restart': 'Host Restart',
+      }
+      return (lang === 'en' ? EN : ZH)[cat] || cat
+    }
+
+    function translateTicketStatus(st, lang) {
+      const ZH = { open: '待处理', acknowledged: '已确认', resolved: '已解决', dismissed: '已忽略' }
+      const EN = { open: 'Open', acknowledged: 'Acknowledged', resolved: 'Resolved', dismissed: 'Dismissed' }
+      return (lang === 'en' ? EN : ZH)[st] || st
+    }
+
+    function translateTicketPriority(pri, lang) {
+      const ZH = { high: '高', normal: '普通', low: '低' }
+      const EN = { high: 'High', normal: 'Normal', low: 'Low' }
+      return (lang === 'en' ? EN : ZH)[pri] || pri
     }
 
     function translatePosture(posture, t) {
@@ -1384,12 +1614,14 @@ window.__ModuleLoader__.load({
       .dshg-toast-sticky {
         position: sticky;
         top: 0;
-        z-index: 20;
+        z-index: 25;
         display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 8px;
-        backdrop-filter: blur(8px);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        background: var(--dsw-alias-bg-container, Canvas);
+        border-radius: 9px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
       }
       .dshg-notice {
         padding: 8px 10px;
@@ -1502,6 +1734,18 @@ window.__ModuleLoader__.load({
       blueprintSections: { providers: true, 'mcp-servers': true, permissions: true, skills: true },
       blueprintPlan: null,
       cardFeedback: {},
+      plansData: null,
+      ticketsData: null,
+      contractSummaryData: null,
+      showCreatePlan: false,
+      planOpDraft: 'scene-apply',
+      planSceneDraft: 'lean-coding',
+      planReasonDraft: '',
+      showCreateTicket: false,
+      ticketCatDraft: 'host-restart',
+      ticketPriDraft: 'normal',
+      ticketTitleDraft: '',
+      ticketDetailDraft: '',
     }
 
     const listeners = new Set()
@@ -1945,10 +2189,12 @@ window.__ModuleLoader__.load({
       const hours = store.logHours || 168
       const activeProf =
         (store.data && (store.data.activeProfile || (store.data.health && store.data.health.activeProfile))) || ''
-      const [stRes, logRes, baseRes] = await Promise.allSettled([
+      const [stRes, logRes, baseRes, plansRes, ticketsRes] = await Promise.allSettled([
         getJson('/storage'),
         getJson(`/logs/radar?hours=${encodeURIComponent(hours)}`),
         getJson(`/baseline${activeProf ? `?target=${encodeURIComponent(activeProf)}` : ''}`),
+        getJson('/contract/plans'),
+        getJson(`/contract/tickets${activeProf ? `?target=${encodeURIComponent(activeProf)}` : ''}`),
       ])
       const updates = { busyKey: '' }
       if (stRes.status === 'fulfilled') updates.storageData = stRes.value
@@ -1956,7 +2202,111 @@ window.__ModuleLoader__.load({
       if (logRes.status === 'fulfilled') updates.logsData = logRes.value
       else if (!updates.error) updates.error = translateErrorMessage(logRes.reason ? String(logRes.reason.message || logRes.reason) : 'Log radar failed', store.lang)
       if (baseRes.status === 'fulfilled') updates.baselineData = baseRes.value
+      if (plansRes.status === 'fulfilled') updates.plansData = plansRes.value
+      if (ticketsRes.status === 'fulfilled') updates.ticketsData = ticketsRes.value
       patch(updates)
+    }
+
+    async function syncSummaryProjection(target) {
+      patch({ busyKey: 'contract-summary', error: '', notice: '' })
+      try {
+        const res = await getJson(`/contract/summary?refresh=1&target=${encodeURIComponent(target)}`)
+        const copy = curCopy()
+        const plansCnt = res.summary?.contract?.pendingPlans || 0
+        const tktCnt = res.summary?.contract?.openTickets || 0
+        const msg = copy.contractSummarySyncedToast(plansCnt, tktCnt)
+        patch({ busyKey: '', contractSummaryData: res.summary || null, notice: msg })
+        setCardFeedback('contract', 'ok', msg)
+      } catch (err) {
+        const msg = translateErrorMessage(err && err.message ? String(err.message) : 'Summary sync failed', store.lang)
+        patch({ busyKey: '', error: msg })
+        setCardFeedback('contract', 'err', msg)
+      }
+    }
+
+    async function createContractPlanAction(target) {
+      const op = store.planOpDraft || 'scene-apply'
+      const params = op === 'scene-apply' ? { sceneId: store.planSceneDraft || 'lean-coding' } : {}
+      const json = await postAction(
+        '/contract/plans/create',
+        {
+          operation: op,
+          target,
+          params,
+          reason: store.planReasonDraft.trim(),
+          requestedBy: 'companion-ui',
+        },
+        'contract-plan-create',
+        (r, copy) => copy.contractPlanCreatedToast(r.plan?.planId || ''),
+        'contract',
+      )
+      if (json && json.ok) {
+        patch({ showCreatePlan: false, planReasonDraft: '', opsLoaded: false })
+        fetchOpsBundle()
+      }
+    }
+
+    async function approveContractPlanAction(planId) {
+      const json = await postAction(
+        '/contract/plans/approve',
+        { planId, approvedBy: 'user' },
+        `plan-approve-${planId}`,
+        (r, copy) => copy.contractPlanApprovedToast(planId, r.rollbackSnapshotId || ''),
+        'contract',
+      )
+      if (json && json.ok) {
+        patch({ opsLoaded: false, scenesLoaded: false, routingLoaded: false })
+        fetchOpsBundle()
+      }
+    }
+
+    async function cancelContractPlanAction(planId) {
+      const json = await postAction(
+        '/contract/plans/cancel',
+        { planId, cancelledBy: 'user' },
+        `plan-cancel-${planId}`,
+        (_r, copy) => copy.contractPlanCancelledToast(planId),
+        'contract',
+      )
+      if (json && json.ok) {
+        patch({ opsLoaded: false })
+        fetchOpsBundle()
+      }
+    }
+
+    async function createContractTicketAction(target, overrideInput = null) {
+      const payload = overrideInput || {
+        category: store.ticketCatDraft || 'host-restart',
+        priority: store.ticketPriDraft || 'normal',
+        target,
+        title: store.ticketTitleDraft.trim(),
+        detail: store.ticketDetailDraft.trim(),
+      }
+      const json = await postAction(
+        '/contract/tickets/create',
+        payload,
+        'contract-ticket-create',
+        (r, copy) => copy.contractTicketCreatedToast(r.ticket?.ticketId || '', Boolean(r.deduplicated)),
+        'contract',
+      )
+      if (json && json.ok) {
+        patch({ showCreateTicket: false, ticketTitleDraft: '', ticketDetailDraft: '', opsLoaded: false })
+        fetchOpsBundle()
+      }
+    }
+
+    async function updateContractTicketAction(ticketId, status) {
+      const json = await postAction(
+        '/contract/tickets/update',
+        { ticketId, status },
+        `ticket-${ticketId}-${status}`,
+        (r, copy) => copy.contractTicketUpdatedToast(ticketId, translateTicketStatus(r.ticket?.status || status, store.lang)),
+        'contract',
+      )
+      if (json && json.ok) {
+        patch({ opsLoaded: false })
+        fetchOpsBundle()
+      }
     }
 
     async function previewStoragePlan() {
@@ -2466,6 +2816,16 @@ window.__ModuleLoader__.load({
                       ),
                     )
                   : null,
+                data.contractSummary
+                  ? h(
+                      'div',
+                      { className: 'dshg-sec-sub' },
+                      t.overviewContractLine(
+                        data.contractSummary.pendingPlans || 0,
+                        data.contractSummary.openTickets || 0,
+                      ),
+                    )
+                  : null,
                 h(
                   'div',
                   { className: 'dshg-actions', style: { flexWrap: 'wrap' } },
@@ -2500,7 +2860,7 @@ window.__ModuleLoader__.load({
                   'div',
                   { className: 'dshg-list' },
                   ...issues.map((msg, idx) =>
-                    h('div', { key: idx, className: 'dshg-item', style: { fontSize: 11.5 } }, msg),
+                    h('div', { key: idx, className: 'dshg-item', style: { fontSize: 11.5 } }, translateIssueText(msg, state.lang)),
                   ),
                 ),
               )
@@ -2534,7 +2894,7 @@ window.__ModuleLoader__.load({
                       onClick: () =>
                         postAction(
                           '/snapshots/create',
-                          { target: activeProfile, reason: `${activeProfile} 总览快捷备份` },
+                          { target: activeProfile, reason: t.snapQuickReason(activeProfile) },
                           'quick-snap',
                           (res, copy) => copy.snapCreatedToast(res.snapshot.id),
                         ),
@@ -2987,7 +3347,7 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'dshg-list' },
               ...(contextAudit.recommendations || []).map((rec, idx) =>
-                h('div', { key: idx, className: 'dshg-item', style: { fontSize: 11 } }, rec),
+                h('div', { key: idx, className: 'dshg-item', style: { fontSize: 11 } }, translateContextRec(rec, state.lang)),
               ),
             ),
           ),
@@ -3003,7 +3363,7 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { key: f.id, className: 'dshg-row' },
-                  h('span', { className: 'dshg-mono' }, f.label),
+                  h('span', { className: 'dshg-mono' }, translatePromptLabel(f.label, state.lang)),
                   h(
                     'span',
                     { className: 'dshg-badge', 'data-tone': f.exists ? 'muted' : 'ok' },
@@ -3057,7 +3417,7 @@ window.__ModuleLoader__.load({
                             'div',
                             { className: 'dshg-item-title' },
                             h('span', null, sk.name),
-                            h('span', { className: 'dshg-pill' }, sk.sourceLabel),
+                            h('span', { className: 'dshg-pill' }, translateSkillSource(sk.sourceLabel, state.lang)),
                             h('span', { className: 'dshg-pill' }, `~${sk.estTokens} tok`),
                             !sk.writable
                               ? h('span', { className: 'dshg-badge', 'data-tone': 'muted' }, t.skillReadOnly)
@@ -3566,7 +3926,7 @@ window.__ModuleLoader__.load({
                 onClick: () =>
                   postAction(
                     '/snapshots/create',
-                    { target: activeProfile, reason: `${activeProfile} 手动备份` },
+                    { target: activeProfile, reason: t.snapManualReason(activeProfile) },
                     'snap-create',
                     (res, copy) => copy.snapCreatedToast(res.snapshot.id),
                   ),
@@ -3609,10 +3969,10 @@ window.__ModuleLoader__.load({
                             'div',
                             { className: 'dshg-item-title' },
                             h('span', { className: 'dshg-track-dot', style: { background: trackColor } }),
-                            h('span', null, s.reason || s.id),
+                            h('span', null, translateSnapshotReason(s.reason || s.id, state.lang)),
                             h('span', { className: 'dshg-pill' }, s.source === 'desktop' ? t.snapSourceDesktop : t.snapSourcePlugin),
                             s.pinned
-                              ? h('span', { className: 'dshg-badge', 'data-tone': 'blue' }, s.pinLabel || t.snapPinnedBadge)
+                              ? h('span', { className: 'dshg-badge', 'data-tone': 'blue' }, translatePinLabel(s.pinLabel, state.lang) || t.snapPinnedBadge)
                               : null,
                           ),
                           h('div', { className: 'dshg-mono' }, `${s.target} · ${formatTimeShort(s.createdAt)} · ${t.filesUnit(s.itemCount)}`),
@@ -3651,7 +4011,7 @@ window.__ModuleLoader__.load({
                                   onClick: () =>
                                     postAction(
                                       '/snapshots/pin',
-                                      { snapshotId: s.id, pinned: !s.pinned, pinLabel: s.pinned ? '' : '基线置顶' },
+                                      { snapshotId: s.id, pinned: !s.pinned, pinLabel: s.pinned ? '' : t.snapPinDefaultLabel },
                                       `pin-${s.id}`,
                                       (r, copy) => copy.snapPinnedToast(r.pinned),
                                     ),
@@ -4109,7 +4469,7 @@ window.__ModuleLoader__.load({
                             h(
                               'div',
                               { key: i.key, className: 'dshg-mono' },
-                              `[${i.status}] ${i.key}: ${i.sourceSummary || i.targetSummary || ''}`,
+                              `[${i.status}] ${i.key}: ${translateDiffSummary(i.sourceSummary || i.targetSummary || '', state.lang)}`,
                             ),
                           ),
                       ),
@@ -4408,6 +4768,364 @@ window.__ModuleLoader__.load({
                 )
               : null,
           ),
+
+          // 6. Phase 4 Governance Contract & Escalation Tickets
+          (() => {
+            const plansList = Array.isArray(state.plansData && state.plansData.plans) ? state.plansData.plans : []
+            const ticketsList = Array.isArray(state.ticketsData && state.ticketsData.tickets) ? state.ticketsData.tickets : []
+            const ticketSuggs = Array.isArray(state.ticketsData && state.ticketsData.suggestions) ? state.ticketsData.suggestions : []
+            const pendingCount = (state.plansData && state.plansData.counts && state.plansData.counts.pending) || 0
+            const openCount =
+              ((state.ticketsData && state.ticketsData.counts && state.ticketsData.counts.open) || 0) +
+              ((state.ticketsData && state.ticketsData.counts && state.ticketsData.counts.acknowledged) || 0)
+            const summaryTs =
+              (state.contractSummaryData && state.contractSummaryData.generatedAt) ||
+              (data && data.contractSummary && data.contractSummary.summaryUpdatedAt) ||
+              ''
+            return h(
+              'div',
+              { className: 'dshg-card' },
+              h(
+                'div',
+                { className: 'dshg-sec-head' },
+                h('span', null, t.opsContractTitle),
+                h(
+                  'div',
+                  { className: 'dshg-actions' },
+                  h(
+                    'span',
+                    { className: 'dshg-badge', 'data-tone': pendingCount + openCount > 0 ? 'blue' : 'ok' },
+                    `${pendingCount} / ${openCount}`,
+                  ),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'dshg-btn dshg-btn-sm',
+                      disabled: Boolean(state.busyKey),
+                      onClick: () => syncSummaryProjection(activeProfile),
+                    },
+                    t.opsContractSyncBtn,
+                  ),
+                ),
+              ),
+              h('div', { className: 'dshg-sec-sub' }, t.opsContractSub),
+              h('div', { className: 'dshg-mono' }, t.opsContractSummaryLine(summaryTs ? formatTimeShort(summaryTs) : '')),
+              state.cardFeedback && state.cardFeedback.contract
+                ? h(
+                    'div',
+                    { className: 'dshg-inline-feedback', 'data-tone': state.cardFeedback.contract.tone },
+                    state.cardFeedback.contract.text,
+                  )
+                : null,
+              h(
+                'div',
+                { className: 'dshg-row', style: { marginTop: 4 } },
+                h('strong', { style: { fontSize: 11.5 } }, t.opsContractPlansTitle),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dshg-btn dshg-btn-sm',
+                    onClick: () => patch({ showCreatePlan: !state.showCreatePlan }),
+                  },
+                  state.showCreatePlan ? t.opsContractClosePlanBtn : t.opsContractNewPlanBtn,
+                ),
+              ),
+              state.showCreatePlan
+                ? h(
+                    'div',
+                    { className: 'dshg-drawer' },
+                    h(
+                      'div',
+                      { className: 'dshg-drawer-row' },
+                      h(
+                        'select',
+                        {
+                          className: 'dshg-select',
+                          value: state.planOpDraft,
+                          onChange: (e) => patch({ planOpDraft: e.target.value }),
+                        },
+                        h('option', { value: 'scene-apply' }, translateContractOp('scene-apply', state.lang)),
+                        h('option', { value: 'repair-links' }, translateContractOp('repair-links', state.lang)),
+                      ),
+                      state.planOpDraft === 'scene-apply'
+                        ? h(
+                            'select',
+                            {
+                              className: 'dshg-select',
+                              value: state.planSceneDraft,
+                              onChange: (e) => patch({ planSceneDraft: e.target.value }),
+                            },
+                            ...scenesList.map((sc) =>
+                              h('option', { key: sc.id, value: sc.id }, translateSceneMeta(sc, state.lang).name),
+                            ),
+                            scenesList.length === 0 ? h('option', { value: 'lean-coding' }, 'lean-coding') : null,
+                          )
+                        : null,
+                    ),
+                    h(
+                      'div',
+                      { className: 'dshg-drawer-row' },
+                      h('input', {
+                        type: 'text',
+                        className: 'dshg-input',
+                        value: state.planReasonDraft,
+                        placeholder: t.opsContractReasonPlaceholder,
+                        onChange: (e) => patch({ planReasonDraft: e.target.value }),
+                      }),
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'dshg-btn dshg-btn-primary dshg-btn-sm',
+                          disabled: Boolean(state.busyKey),
+                          onClick: () => createContractPlanAction(activeProfile),
+                        },
+                        t.opsContractPlanCreateBtn,
+                      ),
+                    ),
+                  )
+                : null,
+              plansList.length > 0
+                ? h(
+                    'div',
+                    { className: 'dshg-list' },
+                    ...plansList.slice(0, 6).map((pl) =>
+                      h(
+                        'div',
+                        { key: pl.planId, className: 'dshg-item' },
+                        h(
+                          'div',
+                          { className: 'dshg-item-title' },
+                          h(
+                            'span',
+                            {
+                              className: 'dshg-badge',
+                              'data-tone':
+                                pl.status === 'executed' ? 'ok' : pl.status === 'pending' ? 'blue' : pl.status === 'failed' ? 'warn' : 'muted',
+                            },
+                            translateContractPlanStatus(pl.status, state.lang),
+                          ),
+                          h('span', { className: 'dshg-pill' }, `${pl.tier} · ${translateContractOp(pl.operation, state.lang)}`),
+                          h('span', { className: 'dshg-mono' }, pl.planId),
+                        ),
+                        h('div', { className: 'dshg-sec-sub' }, pl.summary),
+                        pl.rollbackSnapshotId
+                          ? h('div', { className: 'dshg-mono' }, t.opsContractRollbackTag(pl.rollbackSnapshotId))
+                          : null,
+                        pl.status === 'pending'
+                          ? h(
+                              'div',
+                              { className: 'dshg-actions', style: { flexWrap: 'wrap' } },
+                              h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  className: 'dshg-btn dshg-btn-primary dshg-btn-sm',
+                                  disabled: Boolean(state.busyKey),
+                                  onClick: () => approveContractPlanAction(pl.planId),
+                                },
+                                t.opsContractPlanApproveBtn,
+                              ),
+                              h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  className: 'dshg-btn dshg-btn-sm',
+                                  disabled: Boolean(state.busyKey),
+                                  onClick: () => cancelContractPlanAction(pl.planId),
+                                },
+                                t.opsContractPlanCancelBtn,
+                              ),
+                            )
+                          : null,
+                      ),
+                    ),
+                  )
+                : h('div', { className: 'dshg-sec-sub' }, t.opsContractPlansEmpty),
+              h(
+                'div',
+                { className: 'dshg-row', style: { marginTop: 6 } },
+                h('strong', { style: { fontSize: 11.5 } }, t.opsContractTicketsTitle),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dshg-btn dshg-btn-sm',
+                    onClick: () => patch({ showCreateTicket: !state.showCreateTicket }),
+                  },
+                  state.showCreateTicket ? t.opsContractCloseTicketBtn : t.opsContractNewTicketBtn,
+                ),
+              ),
+              state.showCreateTicket
+                ? h(
+                    'div',
+                    { className: 'dshg-drawer' },
+                    h(
+                      'div',
+                      { className: 'dshg-drawer-row' },
+                      h(
+                        'select',
+                        {
+                          className: 'dshg-select',
+                          value: state.ticketCatDraft,
+                          onChange: (e) => patch({ ticketCatDraft: e.target.value }),
+                        },
+                        ...['host-restart', 'process-unlock', 'cold-package-op', 'vault-dpapi', 'runtime-upgrade'].map((cat) =>
+                          h('option', { key: cat, value: cat }, translateTicketCategory(cat, state.lang)),
+                        ),
+                      ),
+                      h(
+                        'select',
+                        {
+                          className: 'dshg-select',
+                          value: state.ticketPriDraft,
+                          onChange: (e) => patch({ ticketPriDraft: e.target.value }),
+                        },
+                        ...['high', 'normal', 'low'].map((pri) =>
+                          h('option', { key: pri, value: pri }, translateTicketPriority(pri, state.lang)),
+                        ),
+                      ),
+                    ),
+                    h('input', {
+                      type: 'text',
+                      className: 'dshg-input',
+                      value: state.ticketTitleDraft,
+                      placeholder: t.opsContractTicketTitlePlaceholder,
+                      onChange: (e) => patch({ ticketTitleDraft: e.target.value }),
+                    }),
+                    h(
+                      'div',
+                      { className: 'dshg-drawer-row' },
+                      h('input', {
+                        type: 'text',
+                        className: 'dshg-input',
+                        value: state.ticketDetailDraft,
+                        placeholder: t.opsContractTicketDetailPlaceholder,
+                        onChange: (e) => patch({ ticketDetailDraft: e.target.value }),
+                      }),
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'dshg-btn dshg-btn-primary dshg-btn-sm',
+                          disabled: Boolean(state.busyKey || !state.ticketTitleDraft.trim()),
+                          onClick: () => createContractTicketAction(activeProfile),
+                        },
+                        t.opsContractTicketCreateBtn,
+                      ),
+                    ),
+                  )
+                : null,
+              ticketSuggs.length > 0
+                ? h(
+                    'div',
+                    { className: 'dshg-drawer' },
+                    h('strong', { style: { fontSize: 11 } }, t.opsContractSuggestHeader),
+                    ...ticketSuggs.slice(0, 3).map((sg, idx) =>
+                      h(
+                        'div',
+                        { key: idx, className: 'dshg-row' },
+                        h(
+                          'div',
+                          { className: 'dshg-item-main' },
+                          h('div', { style: { fontSize: 11 } }, `[${translateTicketCategory(sg.category, state.lang)}] ${sg.title}`),
+                        ),
+                        h(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'dshg-btn dshg-btn-sm',
+                            disabled: Boolean(state.busyKey),
+                            onClick: () => createContractTicketAction(activeProfile, sg),
+                          },
+                          t.opsContractOneClickTicketBtn,
+                        ),
+                      ),
+                    ),
+                  )
+                : null,
+              ticketsList.length > 0
+                ? h(
+                    'div',
+                    { className: 'dshg-list' },
+                    ...ticketsList.slice(0, 8).map((tk) =>
+                      h(
+                        'div',
+                        { key: tk.ticketId, className: 'dshg-item' },
+                        h(
+                          'div',
+                          { className: 'dshg-item-title' },
+                          h(
+                            'span',
+                            {
+                              className: 'dshg-badge',
+                              'data-tone': tk.status === 'resolved' ? 'ok' : tk.status === 'open' ? 'warn' : 'muted',
+                            },
+                            translateTicketStatus(tk.status, state.lang),
+                          ),
+                          h('span', { className: 'dshg-pill' }, translateTicketCategory(tk.category, state.lang)),
+                          h('span', { className: 'dshg-pill' }, translateTicketPriority(tk.priority, state.lang)),
+                          h('span', { style: { fontSize: 11.5 } }, tk.title),
+                        ),
+                        tk.suggestedAction ? h('div', { className: 'dshg-sec-sub' }, tk.suggestedAction) : null,
+                        tk.status === 'open' || tk.status === 'acknowledged'
+                          ? h(
+                              'div',
+                              { className: 'dshg-actions', style: { flexWrap: 'wrap' } },
+                              tk.status === 'open'
+                                ? h(
+                                    'button',
+                                    {
+                                      type: 'button',
+                                      className: 'dshg-btn dshg-btn-sm',
+                                      disabled: Boolean(state.busyKey),
+                                      onClick: () => updateContractTicketAction(tk.ticketId, 'acknowledged'),
+                                    },
+                                    t.opsContractTicketAckBtn,
+                                  )
+                                : null,
+                              h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  className: 'dshg-btn dshg-btn-primary dshg-btn-sm',
+                                  disabled: Boolean(state.busyKey),
+                                  onClick: () => updateContractTicketAction(tk.ticketId, 'resolved'),
+                                },
+                                t.opsContractTicketResolveBtn,
+                              ),
+                              h(
+                                'button',
+                                {
+                                  type: 'button',
+                                  className: 'dshg-btn dshg-btn-sm',
+                                  disabled: Boolean(state.busyKey),
+                                  onClick: () => updateContractTicketAction(tk.ticketId, 'dismissed'),
+                                },
+                                t.opsContractTicketDismissBtn,
+                              ),
+                              isWin && guard.installed
+                                ? h(
+                                    'button',
+                                    {
+                                      type: 'button',
+                                      className: 'dshg-btn dshg-btn-sm',
+                                      disabled: Boolean(state.busyKey),
+                                      onClick: () => postAction('/open', {}, 'open-desktop', (r) => r.message || t.openDesktopBtn),
+                                    },
+                                    t.opsContractHandoverBtn,
+                                  )
+                                : null,
+                            )
+                          : null,
+                      ),
+                    ),
+                  )
+                : h('div', { className: 'dshg-sec-sub' }, t.opsContractTicketsEmpty),
+            )
+          })(),
 
           h(BoundaryDisclosure, {
             summary: t.boundaryOpsSummary,

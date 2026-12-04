@@ -4,7 +4,12 @@ import {
   BLUEPRINT_SECTIONS,
   BUILTIN_SCENES,
   CACHE_RETENTION_VALUES,
+  CHANGE_PLAN_KIND,
+  CHANGE_PLAN_OPERATIONS,
+  CONTRACT_SCHEMA_VERSION,
   DISABLED_MODEL_TAG,
+  ESCALATION_TICKET_KIND,
+  HEALTH_SUMMARY_KIND,
   INSTALLER_URL,
   PACKAGE_VERSION,
   RELEASE_URL,
@@ -12,6 +17,9 @@ import {
   SUPPORTED_PROTOCOLS,
   SYNC_SECTIONS,
   THINKING_LEVELS,
+  TICKET_CATEGORIES,
+  TICKET_PRIORITIES,
+  TICKET_STATUSES,
   applyBlueprintImport,
   applyScene,
   createSnapshot,
@@ -69,6 +77,20 @@ import {
   upsertCredentialKey,
   validateBlueprint,
   validateProfileName,
+  approveAndExecuteChangePlan,
+  buildHealthSummaryProjection,
+  cancelChangePlan,
+  createChangePlan,
+  createEscalationTicket,
+  formatChangePlansText,
+  formatHealthSummaryText,
+  formatTicketsText,
+  listChangePlans,
+  listEscalationTickets,
+  readHealthSummaryProjection,
+  suggestEscalationTickets,
+  updateEscalationTicket,
+  writeHealthSummaryProjection,
 } from './inspector.mjs'
 
 let defineTool = (def) => def
@@ -255,6 +277,24 @@ function buildRouteTable(ctx, activeProfile = detectActiveProfile({ ctx })) {
           const radar = inspectLogRadar(dshHome, { hours: 24, maxGroups: 5 })
           const routing = inspectModelRouting(dshHome, { target: hostProfile, ctx })
           const baseline = inspectSecurityBaseline(dshHome, { target: hostProfile, ctx })
+          let contractSummary = { pendingPlans: 0, openTickets: 0, summaryUpdatedAt: null }
+          try {
+            const proj = writeHealthSummaryProjection(dshHome, {
+              target: hostProfile,
+              health,
+              routing,
+              baseline,
+              radar,
+              ctx,
+            })
+            contractSummary = {
+              pendingPlans: proj.summary.contract?.pendingPlans || 0,
+              openTickets: proj.summary.contract?.openTickets || 0,
+              summaryUpdatedAt: proj.summary.generatedAt || null,
+            }
+          } catch {
+            // Best-effort summary projection refresh.
+          }
           sendJson(res, 200, {
             ok: true,
             version: PACKAGE_VERSION,
@@ -278,6 +318,7 @@ function buildRouteTable(ctx, activeProfile = detectActiveProfile({ ctx })) {
               warnCount: baseline.counts.warn,
               passCount: baseline.counts.pass,
             },
+            contractSummary,
             health,
             snapshots,
             checkedAt: Date.now(),
@@ -554,6 +595,92 @@ function buildRouteTable(ctx, activeProfile = detectActiveProfile({ ctx })) {
       },
       { maxBytes: 262144 },
     ),
+
+    makeGetRoute(ctx, '/contract/summary', async (searchParams) => {
+      const target = resolveRouteTarget(searchParams.get('target'), hostProfile)
+      if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
+      const dshHome = resolveDshHome()
+      const refresh = searchParams.get('refresh') !== '0'
+      if (!refresh) {
+        const cached = readHealthSummaryProjection(dshHome)
+        if (cached.ok) return cached
+      }
+      return writeHealthSummaryProjection(dshHome, { target, ctx })
+    }),
+
+    makeGetRoute(ctx, '/contract/plans', async (searchParams) => {
+      const status = searchParams.get('status') || undefined
+      const limit = searchParams.get('limit') ? Number(searchParams.get('limit')) : undefined
+      return listChangePlans(resolveDshHome(), { status, limit })
+    }),
+
+    makePostRoute(ctx, '/contract/plans/create', async (body) => {
+      const target = resolveRouteTarget(body.target, hostProfile)
+      if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
+      return createChangePlan(
+        resolveDshHome(),
+        {
+          operation: body.operation,
+          target,
+          params: body.params,
+          reason: body.reason,
+          requestedBy: body.requestedBy || 'companion-ui',
+          ttlHours: body.ttlHours,
+        },
+        { ctx },
+      )
+    }),
+
+    makePostRoute(ctx, '/contract/plans/approve', async (body) => {
+      return approveAndExecuteChangePlan(resolveDshHome(), body.planId, {
+        approvedBy: body.approvedBy || 'user',
+        ctx,
+      })
+    }),
+
+    makePostRoute(ctx, '/contract/plans/cancel', async (body) => {
+      return cancelChangePlan(resolveDshHome(), body.planId, {
+        cancelledBy: body.cancelledBy || 'user',
+        reason: body.reason,
+      })
+    }),
+
+    makeGetRoute(ctx, '/contract/tickets', async (searchParams) => {
+      const dshHome = resolveDshHome()
+      const target = resolveRouteTarget(searchParams.get('target'), hostProfile) || hostProfile
+      const status = searchParams.get('status') || undefined
+      const limit = searchParams.get('limit') ? Number(searchParams.get('limit')) : undefined
+      const listed = listEscalationTickets(dshHome, { status, limit })
+      const sugg = suggestEscalationTickets(dshHome, { target, ctx })
+      return {
+        ...listed,
+        suggestions: sugg.suggestions || [],
+      }
+    }),
+
+    makePostRoute(ctx, '/contract/tickets/create', async (body) => {
+      return createEscalationTicket(
+        resolveDshHome(),
+        {
+          category: body.category,
+          priority: body.priority,
+          target: body.target || hostProfile,
+          title: body.title,
+          detail: body.detail,
+          suggestedAction: body.suggestedAction,
+          requestedBy: body.requestedBy || 'companion-ui',
+          allowDuplicate: body.allowDuplicate === true,
+        },
+        { ctx },
+      )
+    }),
+
+    makePostRoute(ctx, '/contract/tickets/update', async (body) => {
+      return updateEscalationTicket(resolveDshHome(), body.ticketId, {
+        status: body.status,
+        resolutionNote: body.resolutionNote,
+      })
+    }),
   ]
 }
 
@@ -1309,6 +1436,309 @@ function buildToolDefinitions(ctx, activeProfile = detectActiveProfile({ ctx }))
         }
       },
     }),
+
+    defineTool({
+      name: 'dsh_guard_health_summary',
+      description:
+        'L0 standardized governance projection: builds or reads the redacted ~/.dsh/guard-state/health-summary.json '
+        + '(zero secrets, zero absolute local paths) summarizing runtime health, context footprint, routing, baseline, pending plans & open tickets.',
+      parameters: {
+        target: {
+          type: 'string',
+          enum: ['web', 'desktop'],
+          description: 'Target profile ("web" or "desktop"). Defaults to active track.',
+        },
+        write: {
+          type: 'boolean',
+          description: 'When true (default), refreshes and atomically writes guard-state/health-summary.json; when false, builds read-only without disk write.',
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            ok: { type: 'boolean', required: true },
+            relPath: { type: 'string', required: true },
+            healthy: { type: 'boolean', required: true },
+            pendingPlans: { type: 'integer', required: true },
+            openTickets: { type: 'integer', required: true },
+            summary: { type: 'string', required: true },
+          },
+        },
+        render: (_args, value) => [{ type: 'text', text: value.summary }],
+      },
+      async execute(args = {}) {
+        const dshHome = resolveDshHome()
+        const t = normalizeProfileTarget(args.target) || hostProfile
+        const shouldWrite = args.write !== false
+        if (shouldWrite) {
+          const res = writeHealthSummaryProjection(dshHome, { target: t, ctx })
+          return {
+            ok: Boolean(res.ok),
+            relPath: res.relPath,
+            healthy: Boolean(res.summary.healthy),
+            pendingPlans: Number(res.summary.contract?.pendingPlans || 0),
+            openTickets: Number(res.summary.contract?.openTickets || 0),
+            summary: formatHealthSummaryText(res.summary),
+          }
+        }
+        const summary = buildHealthSummaryProjection(dshHome, { target: t, ctx })
+        return {
+          ok: true,
+          relPath: 'guard-state/health-summary.json',
+          healthy: Boolean(summary.healthy),
+          pendingPlans: Number(summary.contract?.pendingPlans || 0),
+          openTickets: Number(summary.contract?.openTickets || 0),
+          summary: formatHealthSummaryText(summary),
+        }
+      },
+    }),
+
+    defineTool({
+      name: 'dsh_guard_change_plan',
+      description:
+        'Standardized L1/L2 change plan & approval workflow: list plans, create a Dry-Run pending change plan '
+        + '(scene-apply, toggle-entry, mcp-timeout, routing-toggle-model, routing-tune, snapshot-restore, storage-recycle, repair-links), '
+        + 'approve & execute a pending plan with automatic rollback snapshot, or cancel a pending plan.',
+      parameters: {
+        action: {
+          type: 'string',
+          enum: ['list', 'create', 'approve', 'cancel'],
+          description: 'Operation mode (default: list).',
+        },
+        target: {
+          type: 'string',
+          enum: ['web', 'desktop'],
+          description: 'Target profile ("web" or "desktop"). Defaults to active track.',
+        },
+        operation: {
+          type: 'string',
+          description: 'Operation type when action="create".',
+        },
+        planId: {
+          type: 'string',
+          description: 'Plan ID when action="approve" or "cancel".',
+        },
+        paramsJson: {
+          type: 'string',
+          description: 'Optional JSON object string of operation parameters when action="create".',
+        },
+        reason: {
+          type: 'string',
+          description: 'Optional human-readable reason when action="create" or "cancel".',
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            ok: { type: 'boolean', required: true },
+            action: { type: 'string', required: true },
+            planId: { type: 'string', required: true },
+            status: { type: 'string', required: true },
+            rollbackSnapshotId: { type: 'string', required: true },
+            summary: { type: 'string', required: true },
+          },
+        },
+        render: (_args, value) => [{ type: 'text', text: value.summary }],
+      },
+      async execute(args = {}) {
+        const dshHome = resolveDshHome()
+        const t = normalizeProfileTarget(args.target) || hostProfile
+        const act = String(args.action || 'list').trim().toLowerCase()
+        if (act === 'create') {
+          let params = {}
+          if (args.paramsJson) {
+            try {
+              const parsed = JSON.parse(String(args.paramsJson))
+              if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) params = parsed
+            } catch {
+              return { ok: false, action: 'create', planId: '', status: 'error', rollbackSnapshotId: '', summary: 'paramsJson 不是合法的 JSON 对象' }
+            }
+          }
+          const res = createChangePlan(
+            dshHome,
+            { operation: args.operation, target: t, params, reason: args.reason, requestedBy: 'agent-tool' },
+            { ctx },
+          )
+          return {
+            ok: Boolean(res.ok),
+            action: 'create',
+            planId: res.plan?.planId || '',
+            status: res.plan?.status || '',
+            rollbackSnapshotId: '',
+            summary: res.ok ? `已创建待审变更单 ${res.plan.planId}: ${res.plan.summary}` : (res.error || '创建变更单失败'),
+          }
+        }
+        if (act === 'approve') {
+          const res = approveAndExecuteChangePlan(dshHome, args.planId, { approvedBy: 'agent-tool', ctx })
+          return {
+            ok: Boolean(res.ok),
+            action: 'approve',
+            planId: res.plan?.planId || String(args.planId || ''),
+            status: res.plan?.status || '',
+            rollbackSnapshotId: res.rollbackSnapshotId || '',
+            summary: res.ok ? `${res.message}${res.rollbackSnapshotId ? ` (回滚锚点: ${res.rollbackSnapshotId})` : ''}` : (res.error || '执行变更单失败'),
+          }
+        }
+        if (act === 'cancel') {
+          const res = cancelChangePlan(dshHome, args.planId, { cancelledBy: 'agent-tool', reason: args.reason })
+          return {
+            ok: Boolean(res.ok),
+            action: 'cancel',
+            planId: res.plan?.planId || String(args.planId || ''),
+            status: res.plan?.status || '',
+            rollbackSnapshotId: '',
+            summary: res.ok ? `已取消变更单 ${res.plan.planId}` : (res.error || '取消变更单失败'),
+          }
+        }
+        const report = listChangePlans(dshHome)
+        return {
+          ok: Boolean(report.ok),
+          action: 'list',
+          planId: '',
+          status: `pending=${report.counts.pending}`,
+          rollbackSnapshotId: '',
+          summary: formatChangePlansText(report),
+        }
+      },
+    }),
+
+    defineTool({
+      name: 'dsh_guard_escalation_ticket',
+      description:
+        'Out-of-band heavy-action escalation tickets (process-unlock, cold-package-op, vault-dpapi, runtime-upgrade, host-restart): '
+        + 'suggest, list, create (redacted & deduplicated), or update ticket status for the user or native DSHGuard desktop app.',
+      parameters: {
+        action: {
+          type: 'string',
+          enum: ['list', 'suggest', 'create', 'update'],
+          description: 'Operation mode (default: list).',
+        },
+        target: {
+          type: 'string',
+          enum: ['web', 'desktop'],
+          description: 'Target profile ("web" or "desktop"). Defaults to active track.',
+        },
+        category: {
+          type: 'string',
+          description: 'Ticket category when action="create".',
+        },
+        priority: {
+          type: 'string',
+          enum: ['high', 'normal', 'low'],
+          description: 'Priority when action="create".',
+        },
+        title: {
+          type: 'string',
+          description: 'Short ticket title when action="create".',
+        },
+        detail: {
+          type: 'string',
+          description: 'Redacted context detail when action="create".',
+        },
+        suggestedAction: {
+          type: 'string',
+          description: 'Recommended out-of-band remediation step when action="create".',
+        },
+        ticketId: {
+          type: 'string',
+          description: 'Ticket ID when action="update".',
+        },
+        status: {
+          type: 'string',
+          enum: ['open', 'acknowledged', 'resolved', 'dismissed'],
+          description: 'New status when action="update".',
+        },
+        resolutionNote: {
+          type: 'string',
+          description: 'Optional resolution note when action="update".',
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            ok: { type: 'boolean', required: true },
+            action: { type: 'string', required: true },
+            ticketId: { type: 'string', required: true },
+            openCount: { type: 'integer', required: true },
+            summary: { type: 'string', required: true },
+          },
+        },
+        render: (_args, value) => [{ type: 'text', text: value.summary }],
+      },
+      async execute(args = {}) {
+        const dshHome = resolveDshHome()
+        const t = normalizeProfileTarget(args.target) || hostProfile
+        const act = String(args.action || 'list').trim().toLowerCase()
+        if (act === 'suggest') {
+          const res = suggestEscalationTickets(dshHome, { target: t, ctx })
+          const listed = listEscalationTickets(dshHome)
+          const text =
+            res.suggestions.length === 0
+              ? '当前运行端暂无需要带外升级的建议工单。'
+              : res.suggestions.map((s, idx) => `${idx + 1}. [${s.category}/${s.priority}] ${s.title}`).join('\n')
+          return {
+            ok: true,
+            action: 'suggest',
+            ticketId: '',
+            openCount: (listed.counts.open || 0) + (listed.counts.acknowledged || 0),
+            summary: text,
+          }
+        }
+        if (act === 'create') {
+          const res = createEscalationTicket(
+            dshHome,
+            {
+              category: args.category,
+              priority: args.priority,
+              target: t,
+              title: args.title,
+              detail: args.detail,
+              suggestedAction: args.suggestedAction,
+              requestedBy: 'agent-tool',
+            },
+            { ctx },
+          )
+          const listed = listEscalationTickets(dshHome)
+          return {
+            ok: Boolean(res.ok),
+            action: 'create',
+            ticketId: res.ticket?.ticketId || '',
+            openCount: (listed.counts.open || 0) + (listed.counts.acknowledged || 0),
+            summary: res.ok
+              ? `${res.deduplicated ? '已复用未结工单' : '已新建带外工单'} ${res.ticket.ticketId}: ${res.ticket.title}`
+              : (res.error || '新建工单失败'),
+          }
+        }
+        if (act === 'update') {
+          const res = updateEscalationTicket(dshHome, args.ticketId, {
+            status: args.status,
+            resolutionNote: args.resolutionNote,
+          })
+          const listed = listEscalationTickets(dshHome)
+          return {
+            ok: Boolean(res.ok),
+            action: 'update',
+            ticketId: res.ticket?.ticketId || String(args.ticketId || ''),
+            openCount: (listed.counts.open || 0) + (listed.counts.acknowledged || 0),
+            summary: res.ok ? `已更新工单 ${res.ticket.ticketId} -> ${res.ticket.status}` : (res.error || '更新工单失败'),
+          }
+        }
+        const report = listEscalationTickets(dshHome)
+        return {
+          ok: Boolean(report.ok),
+          action: 'list',
+          ticketId: '',
+          openCount: (report.counts.open || 0) + (report.counts.acknowledged || 0),
+          summary: formatTicketsText(report),
+        }
+      },
+    }),
   ]
 }
 
@@ -1333,8 +1763,8 @@ export function apply(ctx) {
   ctx.inject(['commands'], (cmdCtx) => {
     const dispose = cmdCtx.commands.register({
       name: 'guard',
-      description: 'DSH 守护伴生命令：/guard [status|context|mcp|scenes|diff|storage|logs|routing|baseline|blueprint|snapshots|backup|open]',
-      input: { hint: '[status|context|mcp|scenes|diff|storage|logs|routing|baseline|blueprint|snapshots|backup|open]' },
+      description: 'DSH 守护伴生命令：/guard [status|context|mcp|scenes|diff|storage|logs|routing|baseline|blueprint|summary|plans|tickets|snapshots|backup|open]',
+      input: { hint: '[status|context|mcp|scenes|diff|storage|logs|routing|baseline|blueprint|summary|plans|tickets|snapshots|backup|open]' },
       async handler(invocation) {
         const raw = String((invocation && invocation.rawInput) || '').trim()
         const parts = raw ? raw.split(/\s+/) : []
@@ -1404,6 +1834,36 @@ export function apply(ctx) {
               : `脱敏蓝图摘要 (${target}): 提供商 ${res.blueprint.providers.length} · MCP ${res.blueprint.mcpServers.length} · 技能 ${res.blueprint.skills.length} · 所需凭据键 ${res.blueprint.requiredEnvKeys.length}`,
           }
         }
+        if (sub === 'summary') {
+          const target = normalizeProfileTarget(parts[1]) || activeProfile
+          const proj = writeHealthSummaryProjection(resolveDshHome(), { target, ctx })
+          return { kind: 'success', text: formatHealthSummaryText(proj.summary) }
+        }
+        if (sub === 'plans' || sub === 'plan') {
+          const act = (parts[1] || 'list').toLowerCase()
+          const dshHome = resolveDshHome()
+          if (act === 'approve' && parts[2]) {
+            const res = approveAndExecuteChangePlan(dshHome, parts[2], { approvedBy: 'slash-guard', ctx })
+            return { kind: res.ok ? 'success' : 'error', text: res.ok ? res.message : res.error }
+          }
+          if (act === 'cancel' && parts[2]) {
+            const res = cancelChangePlan(dshHome, parts[2], { cancelledBy: 'slash-guard' })
+            return { kind: res.ok ? 'success' : 'error', text: res.ok ? `已取消变更单 ${parts[2]}` : res.error }
+          }
+          return { kind: 'success', text: formatChangePlansText(listChangePlans(dshHome)) }
+        }
+        if (sub === 'tickets' || sub === 'ticket') {
+          const dshHome = resolveDshHome()
+          if ((parts[1] || '').toLowerCase() === 'suggest') {
+            const sugg = suggestEscalationTickets(dshHome, { target: activeProfile, ctx })
+            const txt =
+              sugg.suggestions.length === 0
+                ? '当前运行端暂无带外工单建议'
+                : sugg.suggestions.map((s, i) => `${i + 1}. [${s.category}/${s.priority}] ${s.title}`).join('\n')
+            return { kind: 'success', text: txt }
+          }
+          return { kind: 'success', text: formatTicketsText(listEscalationTickets(dshHome)) }
+        }
         if (sub === 'snapshots' || sub === 'snap') {
           return { kind: 'success', text: formatSnapshotsText(inspectSnapshots({ target: activeProfile })) }
         }
@@ -1450,10 +1910,18 @@ export {
   BLUEPRINT_SECTIONS,
   BUILTIN_SCENES,
   CACHE_RETENTION_VALUES,
+  CHANGE_PLAN_KIND,
+  CHANGE_PLAN_OPERATIONS,
+  CONTRACT_SCHEMA_VERSION,
   DISABLED_MODEL_TAG,
+  ESCALATION_TICKET_KIND,
+  HEALTH_SUMMARY_KIND,
   SUPPORTED_PROTOCOLS,
   SYNC_SECTIONS,
   THINKING_LEVELS,
+  TICKET_CATEGORIES,
+  TICKET_PRIORITIES,
+  TICKET_STATUSES,
   applyBlueprintImport,
   applyScene,
   createSnapshot,
@@ -1510,4 +1978,18 @@ export {
   upsertCredentialKey,
   validateBlueprint,
   validateProfileName,
+  approveAndExecuteChangePlan,
+  buildHealthSummaryProjection,
+  cancelChangePlan,
+  createChangePlan,
+  createEscalationTicket,
+  formatChangePlansText,
+  formatHealthSummaryText,
+  formatTicketsText,
+  listChangePlans,
+  listEscalationTickets,
+  readHealthSummaryProjection,
+  suggestEscalationTickets,
+  updateEscalationTicket,
+  writeHealthSummaryProjection,
 }

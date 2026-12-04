@@ -20,7 +20,7 @@ import {
   validateProfileName,
 } from './governance.mjs';
 
-export const PACKAGE_VERSION = '2.6.0';
+export const PACKAGE_VERSION = '2.7.0';
 export const DESKTOP_RELEASE_VERSION = '2.4.3';
 export const REPO_URL = 'https://github.com/gluztm/DSHGuard';
 export const RELEASE_URL = `https://github.com/gluztm/DSHGuard/releases/tag/${DESKTOP_RELEASE_VERSION}`;
@@ -2014,3 +2014,28 @@ export {
   planBlueprintImport,
   validateBlueprint,
 } from './baseline.mjs';
+
+export {
+  CHANGE_PLAN_KIND,
+  CHANGE_PLAN_OPERATIONS,
+  CONTRACT_SCHEMA_VERSION,
+  ESCALATION_TICKET_KIND,
+  HEALTH_SUMMARY_KIND,
+  TICKET_CATEGORIES,
+  TICKET_PRIORITIES,
+  TICKET_STATUSES,
+  approveAndExecuteChangePlan,
+  buildHealthSummaryProjection,
+  cancelChangePlan,
+  createChangePlan,
+  createEscalationTicket,
+  formatChangePlansText,
+  formatHealthSummaryText,
+  formatTicketsText,
+  listChangePlans,
+  listEscalationTickets,
+  readHealthSummaryProjection,
+  suggestEscalationTickets,
+  updateEscalationTicket,
+  writeHealthSummaryProjection,
+} from './contract.mjs';

@@ -10,6 +10,11 @@ import {
   apply,
   applyBlueprintImport,
   applyScene,
+  approveAndExecuteChangePlan,
+  buildHealthSummaryProjection,
+  cancelChangePlan,
+  createChangePlan,
+  createEscalationTicket,
   createSnapshot,
   deleteCustomScene,
   detectActiveProfile,
@@ -18,7 +23,9 @@ import {
   exportSanitizedBlueprint,
   formatBaselineText,
   formatBlueprintPlanText,
+  formatChangePlansText,
   formatContextAuditText,
+  formatHealthSummaryText,
   formatHealthText,
   formatLogRadarText,
   formatMcpProbeText,
@@ -27,6 +34,7 @@ import {
   formatScenesText,
   formatSnapshotsText,
   formatStorageHygieneText,
+  formatTicketsText,
   inspectContextAudit,
   inspectHealth,
   inspectLogRadar,
@@ -36,6 +44,8 @@ import {
   inspectSkills,
   inspectSnapshots,
   inspectStorageHygiene,
+  listChangePlans,
+  listEscalationTickets,
   listRecycleBatches,
   listScenes,
   openGuard,
@@ -45,18 +55,22 @@ import {
   previewSceneApply,
   probeMcpServers,
   readAuditLog,
+  readHealthSummaryProjection,
   redactLogLine,
   repairBrokenModuleLinks,
   restoreRecycleBatch,
   saveCustomScene,
+  suggestEscalationTickets,
   syncProfileSections,
   toggleModelEntry,
   togglePatchEntry,
   toggleSkillVisibility,
   tuneProviderRouting,
+  updateEscalationTicket,
   updateMcpTimeout,
   upsertCredentialKey,
   validateBlueprint,
+  writeHealthSummaryProjection,
 } from '../lib/index.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -989,7 +1003,10 @@ try {
     [
       'dsh_guard_backup',
       'dsh_guard_blueprint',
+      'dsh_guard_change_plan',
       'dsh_guard_context_audit',
+      'dsh_guard_escalation_ticket',
+      'dsh_guard_health_summary',
       'dsh_guard_log_radar',
       'dsh_guard_mcp_probe',
       'dsh_guard_model_routing',
@@ -1002,7 +1019,7 @@ try {
       'dsh_guard_storage_audit',
     ],
   )
-  // Enforce strict @deepseek-ai/dsh-tools output JSON Schema subset on all 13 registered tools
+  // Enforce strict @deepseek-ai/dsh-tools output JSON Schema subset on all 16 registered tools
   for (const toolDef of registeredTools) {
     const schema = toolDef?.output?.schema
     assert.ok(schema && schema.type === 'object', `${toolDef.name} must define object output schema`)
@@ -1019,6 +1036,14 @@ try {
       '/api/dsh-guard/blueprint/export',
       '/api/dsh-guard/blueprint/import',
       '/api/dsh-guard/blueprint/preview',
+      '/api/dsh-guard/contract/plans',
+      '/api/dsh-guard/contract/plans/approve',
+      '/api/dsh-guard/contract/plans/cancel',
+      '/api/dsh-guard/contract/plans/create',
+      '/api/dsh-guard/contract/summary',
+      '/api/dsh-guard/contract/tickets',
+      '/api/dsh-guard/contract/tickets/create',
+      '/api/dsh-guard/contract/tickets/update',
       '/api/dsh-guard/credential-key',
       '/api/dsh-guard/logs/radar',
       '/api/dsh-guard/mcp/probe',
@@ -1134,6 +1159,83 @@ try {
     })
     assert.equal(toolBlueprintPrev.ok, true)
 
+    // Phase 4 Governance Contract direct & Agent tool tests
+    const projWrite = writeHealthSummaryProjection(dshHome, { target: 'web' })
+    assert.equal(projWrite.ok, true)
+    assert.equal(projWrite.summary.kind, 'dsh-guard-health-summary')
+    const projStr = JSON.stringify(projWrite.summary)
+    assert.equal(projStr.includes(dshHome), false, 'health-summary.json must never embed absolute dshHome path')
+    assert.equal(projStr.includes(secretToken), false, 'health-summary.json must never embed secrets')
+    const projRead = readHealthSummaryProjection(dshHome)
+    assert.equal(projRead.ok, true)
+    assert.equal(projRead.summary.companionVersion, '2.7.0')
+
+    const planCreated = createChangePlan(dshHome, {
+      operation: 'scene-apply',
+      target: 'web',
+      params: { sceneId: 'lean-coding' },
+      reason: 'smoke plan approve',
+    })
+    assert.equal(planCreated.ok, true)
+    assert.equal(planCreated.plan.status, 'pending')
+    const planApproved = approveAndExecuteChangePlan(dshHome, planCreated.plan.planId, { approvedBy: 'smoke' })
+    assert.equal(planApproved.ok, true)
+    assert.equal(planApproved.plan.status, 'executed')
+    assert.ok(planApproved.rollbackSnapshotId, 'Executed L2 plan must carry rollbackSnapshotId')
+    const planReapprove = approveAndExecuteChangePlan(dshHome, planCreated.plan.planId, { approvedBy: 'smoke' })
+    assert.equal(planReapprove.ok, false, 'Re-approving executed plan must fail')
+
+    const planToCancel = createChangePlan(dshHome, { operation: 'repair-links', target: 'web', reason: 'smoke cancel' })
+    assert.equal(planToCancel.ok, true)
+    const planCancelled = cancelChangePlan(dshHome, planToCancel.plan.planId, { cancelledBy: 'smoke' })
+    assert.equal(planCancelled.ok, true)
+    assert.equal(planCancelled.plan.status, 'cancelled')
+
+    const suggRes = suggestEscalationTickets(dshHome, { target: 'web' })
+    assert.equal(suggRes.ok, true)
+    const tktCreated = createEscalationTicket(dshHome, {
+      category: 'process-unlock',
+      priority: 'high',
+      target: 'web',
+      title: `Unlock ${dshHome}/profiles/web/node_modules with token ${secretToken}`,
+    })
+    assert.equal(tktCreated.ok, true)
+    assert.equal(tktCreated.ticket.title.includes(dshHome), false, 'Ticket title must redact local dshHome path')
+    assert.equal(tktCreated.ticket.title.includes(secretToken), false, 'Ticket title must redact secrets')
+    const tktDup = createEscalationTicket(dshHome, {
+      category: 'process-unlock',
+      priority: 'high',
+      target: 'web',
+      title: tktCreated.ticket.title,
+    })
+    assert.equal(tktDup.deduplicated, true)
+    const tktResolved = updateEscalationTicket(dshHome, tktCreated.ticket.ticketId, {
+      status: 'resolved',
+      resolutionNote: 'smoke closed',
+    })
+    assert.equal(tktResolved.ok, true)
+    assert.equal(tktResolved.ticket.status, 'resolved')
+
+    const toolSummary = await registeredTools.find((t) => t.name === 'dsh_guard_health_summary').execute({ target: 'web', write: true })
+    assert.equal(toolSummary.ok, true)
+    assert.ok(toolSummary.summary.includes('态势投影'))
+
+    const toolPlanCreate = await registeredTools.find((t) => t.name === 'dsh_guard_change_plan').execute({
+      action: 'create',
+      target: 'web',
+      operation: 'repair-links',
+      reason: 'tool test plan',
+    })
+    assert.equal(toolPlanCreate.ok, true)
+    const toolPlanCancel = await registeredTools.find((t) => t.name === 'dsh_guard_change_plan').execute({
+      action: 'cancel',
+      planId: toolPlanCreate.planId,
+    })
+    assert.equal(toolPlanCancel.ok, true)
+
+    const toolTicketList = await registeredTools.find((t) => t.name === 'dsh_guard_escalation_ticket').execute({ action: 'list' })
+    assert.equal(toolTicketList.ok, true)
+
     // Test slash command subcommands
     const guardCmd = registeredCommands[0]
     const cmdCtxOut = await guardCmd.handler({ rawInput: 'context' })
@@ -1147,6 +1249,9 @@ try {
     assert.equal((await guardCmd.handler({ rawInput: 'routing web' })).kind, 'success')
     assert.equal((await guardCmd.handler({ rawInput: 'baseline web' })).kind, 'success')
     assert.equal((await guardCmd.handler({ rawInput: 'blueprint web' })).kind, 'success')
+    assert.equal((await guardCmd.handler({ rawInput: 'summary web' })).kind, 'success')
+    assert.equal((await guardCmd.handler({ rawInput: 'plans' })).kind, 'success')
+    assert.equal((await guardCmd.handler({ rawInput: 'tickets' })).kind, 'success')
 
     // Mutate cordis.patch.yml then verify HTTP snapshot diff + pin + config restore!
     const customMarker = '# modified-after-snapshot'
@@ -1155,7 +1260,8 @@ try {
     const httpOverview = await invokeMockHttp('/api/dsh-guard/overview', 'GET')
     assert.equal(httpOverview.statusCode, 200)
     assert.equal(httpOverview.json.ok, true)
-    assert.equal(httpOverview.json.version, '2.6.0')
+    assert.equal(httpOverview.json.version, '2.7.0')
+    assert.ok(httpOverview.json.contractSummary && typeof httpOverview.json.contractSummary.pendingPlans === 'number')
     assert.ok(httpOverview.json.routingSummary && httpOverview.json.routingSummary.providerCount === 1)
     assert.ok(httpOverview.json.baselineSummary && httpOverview.json.baselineSummary.posture)
     assert.ok(httpOverview.json.sceneCount >= 3)
@@ -1288,6 +1394,60 @@ try {
     assert.equal(httpBpImpDry.statusCode, 200)
     assert.equal(httpBpImpDry.json.dryRun, true)
 
+    // Verify all 8 new Phase 4 HTTP routes
+    const httpContractSummary = await invokeMockHttp('/api/dsh-guard/contract/summary?target=web&refresh=1', 'GET')
+    assert.equal(httpContractSummary.statusCode, 200)
+    assert.equal(httpContractSummary.json.summary.kind, 'dsh-guard-health-summary')
+
+    const httpPlanCreate = await invokeMockHttp('/api/dsh-guard/contract/plans/create', 'POST', {
+      operation: 'repair-links',
+      target: 'web',
+      reason: 'http plan smoke',
+    })
+    assert.equal(httpPlanCreate.statusCode, 200)
+    assert.equal(httpPlanCreate.json.plan.status, 'pending')
+
+    const httpPlansList = await invokeMockHttp('/api/dsh-guard/contract/plans', 'GET')
+    assert.equal(httpPlansList.statusCode, 200)
+    assert.ok(httpPlansList.json.plans.some((p) => p.planId === httpPlanCreate.json.plan.planId))
+
+    const httpPlanCancel = await invokeMockHttp('/api/dsh-guard/contract/plans/cancel', 'POST', {
+      planId: httpPlanCreate.json.plan.planId,
+    })
+    assert.equal(httpPlanCancel.statusCode, 200)
+    assert.equal(httpPlanCancel.json.plan.status, 'cancelled')
+
+    const httpPlanCreateExec = await invokeMockHttp('/api/dsh-guard/contract/plans/create', 'POST', {
+      operation: 'storage-recycle',
+      target: 'web',
+      params: { buckets: ['cache'] },
+      reason: 'http approve smoke',
+    })
+    assert.equal(httpPlanCreateExec.statusCode, 200)
+    const httpPlanApprove = await invokeMockHttp('/api/dsh-guard/contract/plans/approve', 'POST', {
+      planId: httpPlanCreateExec.json.plan.planId,
+    })
+    assert.equal(httpPlanApprove.statusCode, 200)
+    assert.equal(httpPlanApprove.json.plan.status, 'executed')
+
+    const httpTicketCreate = await invokeMockHttp('/api/dsh-guard/contract/tickets/create', 'POST', {
+      category: 'host-restart',
+      priority: 'normal',
+      target: 'web',
+      title: 'HTTP smoke restart ticket',
+    })
+    assert.equal(httpTicketCreate.statusCode, 200)
+    const httpTicketsList = await invokeMockHttp('/api/dsh-guard/contract/tickets?target=web', 'GET')
+    assert.equal(httpTicketsList.statusCode, 200)
+    assert.ok(Array.isArray(httpTicketsList.json.suggestions))
+    const httpTicketUpdate = await invokeMockHttp('/api/dsh-guard/contract/tickets/update', 'POST', {
+      ticketId: httpTicketCreate.json.ticket.ticketId,
+      status: 'resolved',
+      resolutionNote: 'http verified',
+    })
+    assert.equal(httpTicketUpdate.statusCode, 200)
+    assert.equal(httpTicketUpdate.json.ticket.status, 'resolved')
+
     mockRejection = 401
     for (const [protectedPath, method] of [
       ['/api/dsh-guard/overview', 'GET'],
@@ -1316,6 +1476,14 @@ try {
       ['/api/dsh-guard/blueprint/export', 'GET'],
       ['/api/dsh-guard/blueprint/preview', 'POST'],
       ['/api/dsh-guard/blueprint/import', 'POST'],
+      ['/api/dsh-guard/contract/summary', 'GET'],
+      ['/api/dsh-guard/contract/plans', 'GET'],
+      ['/api/dsh-guard/contract/plans/create', 'POST'],
+      ['/api/dsh-guard/contract/plans/approve', 'POST'],
+      ['/api/dsh-guard/contract/plans/cancel', 'POST'],
+      ['/api/dsh-guard/contract/tickets', 'GET'],
+      ['/api/dsh-guard/contract/tickets/create', 'POST'],
+      ['/api/dsh-guard/contract/tickets/update', 'POST'],
     ]) {
       const denied = await invokeMockHttp(protectedPath, method, method === 'POST' ? {} : undefined)
       assert.equal(denied.statusCode, 401, `${protectedPath} must enforce 401 auth gate`)
@@ -1381,7 +1549,7 @@ try {
     { encoding: 'utf8' },
   )
   const cliJson = JSON.parse(cliOut)
-  assert.equal(cliJson.companionVersion, '2.6.0')
+  assert.equal(cliJson.companionVersion, '2.7.0')
   assert.equal(cliOut.includes(secretToken), false, 'Secret leaked via CLI!')
 
   const cliDesktopOut = execFileSync(
@@ -1501,7 +1669,35 @@ try {
   )
   assert.equal(cliBpPrevJson.ok, true)
 
-  console.log('dsh-guard v2.6.0 smoke test PASSED (single-track + routing matrix/tuning + security baseline + sanitized blueprint + 29 HTTP routes + 13 tools + CLI checks)')
+  const cliSummaryJson = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [join(pkgRoot, 'bin', 'dsh-guard.mjs'), 'summary', '--target', 'web', '--dsh-home', dshHome, '--json'],
+      { encoding: 'utf8' },
+    ),
+  )
+  assert.equal(cliSummaryJson.ok, true)
+  assert.equal(cliSummaryJson.summary.kind, 'dsh-guard-health-summary')
+
+  const cliPlansJson = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [join(pkgRoot, 'bin', 'dsh-guard.mjs'), 'plans', '--dsh-home', dshHome, '--json'],
+      { encoding: 'utf8' },
+    ),
+  )
+  assert.equal(cliPlansJson.ok, true)
+
+  const cliTicketsJson = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [join(pkgRoot, 'bin', 'dsh-guard.mjs'), 'tickets', '--dsh-home', dshHome, '--json'],
+      { encoding: 'utf8' },
+    ),
+  )
+  assert.equal(cliTicketsJson.ok, true)
+
+  console.log('dsh-guard v2.7.0 smoke test PASSED (single-track + routing + baseline + blueprint + Phase 4 governance contract + 37 HTTP routes + 16 tools + CLI checks)')
 } finally {
   if (probeServer) {
     await new Promise((r) => probeServer.close(() => r()))

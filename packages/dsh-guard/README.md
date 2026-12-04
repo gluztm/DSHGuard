@@ -1,6 +1,6 @@
 # @gluztm/dsh-guard
 
-> 面向 **DeepSeek Harness (DSH)** 的跨平台运行时底座治理与伴生控制面板（`v2.6.0`）：无需额外安装独立软件，**自动识别当前宿主运行端（桌面端仅看 `desktop`、Web 端仅看 `web`）**，直接在 Web 侧边栏与 CLI 内完成 **健康巡检与断链自愈**、**无密钥模型路由健康矩阵与单模型启停/参数微调**、**宿主安全基线体检与脱敏环境蓝图迁移**、**插件/MCP 启停与超时调优及本地探活**、**工作流场景一键切换**、**按需 `web` ↔ `desktop` 配置无损合并**、**DSH 存储热力可逆回收与脱敏日志雷达**、**上下文与 Skills 可见性治理**、**`.credentials.yaml` 单向盲写** 及 **本地配置快照置顶 + 脱敏审计回滚**。
+> 面向 **DeepSeek Harness (DSH)** 的跨平台运行时底座治理与伴生控制面板（`v2.7.0`）：无需额外安装独立软件，**自动识别当前宿主运行端（桌面端仅看 `desktop`、Web 端仅看 `web`）**，直接在 Web 侧边栏与 CLI 内完成 **健康巡检与断链自愈**、**无密钥模型路由健康矩阵与单模型启停/参数微调**、**宿主安全基线体检与脱敏环境蓝图迁移**、**标准态势投影 / L1-L2 变更单审批 / 带外工单升级契约**、**插件/MCP 启停与超时调优及本地探活**、**工作流场景一键切换**、**按需 `web` ↔ `desktop` 配置无损合并**、**DSH 存储热力可逆回收与脱敏日志雷达**、**上下文与 Skills 可见性治理**、**`.credentials.yaml` 单向盲写** 及 **本地配置快照置顶 + 脱敏审计回滚**。
 
 [English Documentation](./README.en.md) · [GitHub 仓库](https://github.com/gluztm/DSHGuard) · [演进计划书](https://github.com/gluztm/DSHGuard/blob/main/docs/ROADMAP-COMPANION.md) · [Releases](https://github.com/gluztm/DSHGuard/releases/tag/2.4.3)
 
@@ -36,10 +36,14 @@
 9. **宿主安全基线体检与脱敏环境蓝图（「维护 / Ops」页签）**
    - **安全基线只读审计**：按权限预设（`sandbox` / `approval`）、开发者与实验开关、外连与桥接暴露、`0.0.0.0` 全网卡监听与 `.credentials.yaml` 文件形态产出客观态势简报。
    - **脱敏环境蓝图（Sanitized Blueprint）**：一键导出零密钥、零本机路径的纯结构化 JSON 配方，并支持跨档案/跨机器 Dry-Run 预检与事务引导导入（含 `<LOCAL_PATH>` 占位的 MCP 默认停用，并提示缺失依赖与待补凭据键）。
-10. **内置 13 个 Agent 工具 + `/guard` 斜杠命令 + CLI**
-    - Agent 工具：`dsh_guard_status`、`dsh_guard_context_audit`、`dsh_guard_mcp_probe`、`dsh_guard_model_routing`、`dsh_guard_security_baseline`、`dsh_guard_blueprint`、`dsh_guard_scenes`、`dsh_guard_profile_diff`、`dsh_guard_storage_audit`、`dsh_guard_log_radar`、`dsh_guard_snapshots`、`dsh_guard_backup`、`dsh_guard_open`
-    - 斜杠命令：`/guard`、`/guard status`、`/guard context`、`/guard mcp`、`/guard routing`、`/guard baseline`、`/guard blueprint [save]`、`/guard scenes`、`/guard diff`、`/guard storage`、`/guard logs`、`/guard snapshots`、`/guard backup [web|desktop]`、`/guard open`
-    - CLI：`dsh-guard status|context|mcp-probe|routing|baseline|blueprint|scenes|diff|storage|logs|snapshots|backup|repair|audit|open`（全面支持 `--json`）
+10. **开放治理协同契约与带外重型工单（「维护 / Ops」页签）**
+    - **标准只读态势投影**：自动维护脱敏的 `~/.dsh/guard-state/health-summary.json`（零密钥、零绝对路径），供主代理与外部协作插件零开销感知底座健康、上下文负荷、模型路由与基线状态。
+    - **L1 / L2 变更单审批队列**：通过 Dry-Run 生成标准化 `{ planId, summary, diffPreview, rollbackSnapshotId }` 变更单持久化至 `change-plans.json`，支持一键「批准并执行」或「取消」，并自动留存回滚快照。
+    - **带外重型工单升级**：针对进程解锁、冷安装/卸载、DPAPI 保险箱与宿主重启提供智能建议与脱敏去重工单流转，Windows 下可一键交由原生桌面端接力。
+11. **内置 16 个 Agent 工具 + `/guard` 斜杠命令 + CLI**
+    - Agent 工具：`dsh_guard_status`、`dsh_guard_context_audit`、`dsh_guard_mcp_probe`、`dsh_guard_model_routing`、`dsh_guard_security_baseline`、`dsh_guard_blueprint`、`dsh_guard_health_summary`、`dsh_guard_change_plan`、`dsh_guard_escalation_ticket`、`dsh_guard_scenes`、`dsh_guard_profile_diff`、`dsh_guard_storage_audit`、`dsh_guard_log_radar`、`dsh_guard_snapshots`、`dsh_guard_backup`、`dsh_guard_open`
+    - 斜杠命令：`/guard`、`/guard status`、`/guard context`、`/guard mcp`、`/guard routing`、`/guard baseline`、`/guard blueprint [save]`、`/guard summary`、`/guard plans [approve|cancel]`、`/guard tickets [suggest]`、`/guard scenes`、`/guard diff`、`/guard storage`、`/guard logs`、`/guard snapshots`、`/guard backup [web|desktop]`、`/guard open`
+    - CLI：`dsh-guard status|context|mcp-probe|routing|baseline|blueprint|summary|plans|tickets|scenes|diff|storage|logs|snapshots|backup|repair|audit|open`（全面支持 `--json`）
 
 ---
 

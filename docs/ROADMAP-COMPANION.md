@@ -62,10 +62,10 @@
 
 ---
 
-### Phase 4（未来开放协同）：面向监督型 Agent / 参谋长的标准化治理接口契约
-本阶段**不预先耦合具体外部插件的私有 API**，通过清晰边界与标准化脱敏状态文件实现天然可插拔接入：
-1. **标准化只读态势投影**：在 `~/.dsh/guard-state/health-summary.json` 维护最近一次脱敏体检摘要（Profile 列表、异常项、上下文负荷等级、MCP 探活状态、近期审计时间戳），任何授权插件均可零开销读取。
-2. **L0–L2 能力与审批流对接预留**：
+### Phase 4（v2.7.0 · 已完成落地）：面向监督型 Agent / 参谋长的标准化治理接口契约
+本阶段**不预先耦合具体外部插件的私有 API**，通过清晰边界与标准化脱敏状态文件实现天然可插拔接入（`lib/contract.mjs`，累计 16 个 Agent 工具、37 条鉴权 HTTP 路由）：
+1. **标准化只读态势投影**：在 `~/.dsh/guard-state/health-summary.json` 维护最近一次脱敏体检摘要（Profile 列表、异常项、上下文负荷等级、MCP 探活状态、模型路由/基线态势、24h 日志雷达、近期审计时间戳及待审变更单/未结工单计数），零绝对路径与零密钥，任何授权插件均可零开销读取。
+2. **L0–L2 能力与审批流契约（`~/.dsh/guard-state/change-plans.json`）**：
    - 上层协调者（如 `dsh-chief`）可直接调用 **L0 只读工具** 感知底座瓶颈（例如在开启高强度任务前先检查所需 MCP 是否存活、当前上下文是否过载）；
-   - 需要执行 **L2 底座变更**（如切换安全排障模式、停用拖累上下文的 MCP、回滚配置）时，伴生插件输出标准结构化 `{ planId, summary, diffPreview, rollbackSnapshotId }` 变更单，可由人类审批确认，也可在未来经明确授权机制交由监督型 Agent 协同编排。
-3. **带外重型动作双向工单升级**：对于必须进程外处理的动作（强杀文件锁占用进程、冷安装/卸载 npm 包、Windows DPAPI 保险箱加密），伴生插件输出标准建议工单，由用户或原生桌面端（`DSHGuard.exe`）接力闭环。
+   - 需要执行 **L1/L2 底座变更**（支持 `scene-apply`、`toggle-entry`、`mcp-timeout`、`routing-toggle-model`、`routing-tune`、`snapshot-restore`、`storage-recycle`、`repair-links`）时，伴生插件先行 Dry-Run 并持久化 `{ planId, summary, diffPreview, rollbackSnapshotId }` 标准变更单（支持自动过期、防重复执行），可由人类在界面/CLI 审批确认，也可交由监督型 Agent 按契约协同编排。
+3. **带外重型动作双向工单升级（`~/.dsh/guard-state/tickets.json`）**：对于必须进程外处理的动作（`process-unlock`、`cold-package-op`、`vault-dpapi`、`runtime-upgrade`、`host-restart`），伴生插件支持 L0 智能建议与脱敏去重工单建单，由用户或原生桌面端（`DSHGuard.exe`）接力闭环。

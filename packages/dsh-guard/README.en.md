@@ -1,6 +1,6 @@
 # @gluztm/dsh-guard
 
-> Cross-platform DSH control plane and companion governance plugin (`v2.6.0`) for **DeepSeek Harness (DSH)**. Runs directly inside DSH Web and Desktop without external installers: **auto-detects the running host profile (`desktop` on Desktop, `web` on Web)** with zero cross-profile noise, adds keyless model routing health matrix & lossless tuning, host security baseline audit & sanitized blueprint export/import, switches work scene loadouts, performs on-demand lossless `web` ↔ `desktop` diff & merge, audits DSH storage with reversible recycle & log anomaly radar, toggles plugins/MCP & tunes timeouts with local loopback probing, governs Skills/context footprint, blind-writes `.credentials.yaml` refs, and maintains pinned YAML/JSON snapshots with redacted audit logs.
+> Cross-platform DSH control plane and companion governance plugin (`v2.7.0`) for **DeepSeek Harness (DSH)**. Runs directly inside DSH Web and Desktop without external installers: **auto-detects the running host profile (`desktop` on Desktop, `web` on Web)** with zero cross-profile noise, adds keyless model routing health matrix & lossless tuning, host security baseline audit & sanitized blueprint export/import, standardized health-summary projection / L1-L2 change-plan approval / out-of-band escalation tickets, switches work scene loadouts, performs on-demand lossless `web` ↔ `desktop` diff & merge, audits DSH storage with reversible recycle & log anomaly radar, toggles plugins/MCP & tunes timeouts with local loopback probing, governs Skills/context footprint, blind-writes `.credentials.yaml` refs, and maintains pinned YAML/JSON snapshots with redacted audit logs.
 
 [中文文档](./README.md) · [GitHub Repository](https://github.com/gluztm/DSHGuard) · [Roadmap](https://github.com/gluztm/DSHGuard/blob/main/docs/ROADMAP-COMPANION.md) · [Releases](https://github.com/gluztm/DSHGuard/releases/tag/2.4.3)
 
@@ -35,10 +35,14 @@
 9. **Host Security Baseline Audit & Sanitized Environment Blueprint (`Ops` Tab)**
    - **Read-only baseline audit**: inspects permission presets (`sandbox` / `approval`), developer/experimental flags, network/bridge exposure (`0.0.0.0`), and `.credentials.yaml` file posture.
    - **Sanitized Blueprint**: exports a zero-secret, zero-path JSON recipe and runs guided Dry-Run preview + transactional import (disabling `<LOCAL_PATH>` MCP placeholders by default and listing missing dependencies & credential keys).
-10. **13 Agent Tools, Slash Command & CLI**
-    - Tools: `dsh_guard_status`, `dsh_guard_context_audit`, `dsh_guard_mcp_probe`, `dsh_guard_model_routing`, `dsh_guard_security_baseline`, `dsh_guard_blueprint`, `dsh_guard_scenes`, `dsh_guard_profile_diff`, `dsh_guard_storage_audit`, `dsh_guard_log_radar`, `dsh_guard_snapshots`, `dsh_guard_backup`, `dsh_guard_open`
-    - Slash command: `/guard [status|context|mcp|routing|baseline|blueprint [save]|scenes|diff|storage|logs|snapshots|backup [web|desktop]|open]`
-    - CLI: `dsh-guard status|context|mcp-probe|routing|baseline|blueprint|scenes|diff|storage|logs|snapshots|backup|repair|audit|open` (`--json` supported)
+10. **Open Governance Contract & Out-of-Band Escalation Tickets (`Ops` Tab)**
+    - **Standardized Read-Only Projection**: maintains a redacted `~/.dsh/guard-state/health-summary.json` (zero secrets, zero absolute local paths) for coordinator agents to inspect host health, context load, routing, baseline, and pending work cleanly.
+    - **L1 / L2 Change-Plan Approval Queue**: generates Dry-Run `{ planId, summary, diffPreview, rollbackSnapshotId }` change plans persisted in `change-plans.json` with 1-click **Approve & Execute** (auto-snapshot) or **Cancel**.
+    - **Out-of-Band Escalation Tickets**: suggests and tracks redacted, deduplicated tickets (`process-unlock`, `cold-package-op`, `vault-dpapi`, `runtime-upgrade`, `host-restart`) for user follow-up or native desktop handoff.
+11. **16 Agent Tools, Slash Command & CLI**
+    - Tools: `dsh_guard_status`, `dsh_guard_context_audit`, `dsh_guard_mcp_probe`, `dsh_guard_model_routing`, `dsh_guard_security_baseline`, `dsh_guard_blueprint`, `dsh_guard_health_summary`, `dsh_guard_change_plan`, `dsh_guard_escalation_ticket`, `dsh_guard_scenes`, `dsh_guard_profile_diff`, `dsh_guard_storage_audit`, `dsh_guard_log_radar`, `dsh_guard_snapshots`, `dsh_guard_backup`, `dsh_guard_open`
+    - Slash command: `/guard [status|context|mcp|routing|baseline|blueprint [save]|summary|plans [approve|cancel]|tickets [suggest]|scenes|diff|storage|logs|snapshots|backup [web|desktop]|open]`
+    - CLI: `dsh-guard status|context|mcp-probe|routing|baseline|blueprint|summary|plans|tickets|scenes|diff|storage|logs|snapshots|backup|repair|audit|open` (`--json` supported)
 
 ---
 
