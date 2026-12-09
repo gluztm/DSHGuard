@@ -1,8 +1,8 @@
 # @gluztm/dsh-guard
 
-> 面向 **DeepSeek Harness (DSH)** 的跨平台运行时底座治理与伴生控制面板（`v2.7.0`）：无需额外安装独立软件，**自动识别当前宿主运行端（桌面端仅看 `desktop`、Web 端仅看 `web`）**，直接在 Web 侧边栏与 CLI 内完成 **健康巡检与断链自愈**、**无密钥模型路由健康矩阵与单模型启停/参数微调**、**宿主安全基线体检与脱敏环境蓝图迁移**、**标准态势投影 / L1-L2 变更单审批 / 带外工单升级契约**、**插件/MCP 启停与超时调优及本地探活**、**工作流场景一键切换**、**按需 `web` ↔ `desktop` 配置无损合并**、**DSH 存储热力可逆回收与脱敏日志雷达**、**上下文与 Skills 可见性治理**、**`.credentials.yaml` 单向盲写** 及 **本地配置快照置顶 + 脱敏审计回滚**。
+> 面向 **DeepSeek Harness (DSH)** 的跨平台运行时底座治理与伴生控制面板（`v2.8.0`）：无需额外安装独立软件，**自动识别当前宿主运行端（桌面端仅看 `desktop`、Web 端仅看 `web`）**，直接在 Web 侧边栏与 CLI 内完成 **本机用量统计看板（4 维可交互 KPI / 互动柱状分布图 Tokens·成本·请求与 24 时·7 天·30 天·12 周切换 / L0–L3 渐进式披露抽屉 / 请求日志与模型成本对比）**、**健康巡检与断链自愈**、**无密钥模型路由健康矩阵与单模型启停/参数微调**、**宿主安全基线体检与脱敏环境蓝图迁移**、**标准态势投影 / L1-L2 变更单审批 / 带外工单升级契约**、**插件/MCP 启停与超时调优及本地探活**、**工作流场景一键切换**、**按需 `web` ↔ `desktop` 配置无损合并**、**DSH 存储热力可逆回收与脱敏日志雷达**、**上下文与 Skills 可见性治理**、**`.credentials.yaml` 单向盲写** 及 **本地配置快照置顶 + 脱敏审计回滚**。
 
-[English Documentation](./README.en.md) · [GitHub 仓库](https://github.com/gluztm/DSHGuard) · [演进计划书](https://github.com/gluztm/DSHGuard/blob/main/docs/ROADMAP-COMPANION.md) · [Releases](https://github.com/gluztm/DSHGuard/releases/tag/2.4.3)
+[English Documentation](./README.en.md) · [GitHub 仓库](https://github.com/gluztm/DSHGuard) · [演进计划书](https://github.com/gluztm/DSHGuard/blob/main/docs/ROADMAP-COMPANION.md) · [Releases](https://github.com/gluztm/DSHGuard/releases/tag/2.5.0)
 
 ![@gluztm/dsh-guard 侧边栏实景：插件启停、凭据盲写与快照回滚](https://raw.githubusercontent.com/gluztm/DSHGuard/main/docs/screenshots/242-companion-sidebar.png)
 
@@ -40,16 +40,19 @@
     - **标准只读态势投影**：自动维护脱敏的 `~/.dsh/guard-state/health-summary.json`（零密钥、零绝对路径），供主代理与外部协作插件零开销感知底座健康、上下文负荷、模型路由与基线状态。
     - **L1 / L2 变更单审批队列**：通过 Dry-Run 生成标准化 `{ planId, summary, diffPreview, rollbackSnapshotId }` 变更单持久化至 `change-plans.json`，支持一键「批准并执行」或「取消」，并自动留存回滚快照。
     - **带外重型工单升级**：针对进程解锁、冷安装/卸载、DPAPI 保险箱与宿主重启提供智能建议与脱敏去重工单流转，Windows 下可一键交由原生桌面端接力。
-11. **内置 16 个 Agent 工具 + `/guard` 斜杠命令 + CLI**
-    - Agent 工具：`dsh_guard_status`、`dsh_guard_context_audit`、`dsh_guard_mcp_probe`、`dsh_guard_model_routing`、`dsh_guard_security_baseline`、`dsh_guard_blueprint`、`dsh_guard_health_summary`、`dsh_guard_change_plan`、`dsh_guard_escalation_ticket`、`dsh_guard_scenes`、`dsh_guard_profile_diff`、`dsh_guard_storage_audit`、`dsh_guard_log_radar`、`dsh_guard_snapshots`、`dsh_guard_backup`、`dsh_guard_open`
-    - 斜杠命令：`/guard`、`/guard status`、`/guard context`、`/guard mcp`、`/guard routing`、`/guard baseline`、`/guard blueprint [save]`、`/guard summary`、`/guard plans [approve|cancel]`、`/guard tickets [suggest]`、`/guard scenes`、`/guard diff`、`/guard storage`、`/guard logs`、`/guard snapshots`、`/guard backup [web|desktop]`、`/guard open`
-    - CLI：`dsh-guard status|context|mcp-probe|routing|baseline|blueprint|summary|plans|tickets|scenes|diff|storage|logs|snapshots|backup|repair|audit|open`（全面支持 `--json`）
+11. **本机用量与成本统计看板（「用量 / Usage」页签）**
+    - 仅增量索引 `~/.dsh/storages/session_projcache/sessions` 的纯数值遥测字段（绝不读取会话正文或绝对路径），支持按项目与时间窗口（`全部 / 30 天 / 7 天 / 24 小时`）实时切片，采用 L0–L3 渐进式披露布局。
+    - 展示 4 维可交互概览 KPI（总成本、请求数、真实消耗 Tokens、缓存命中率）、可点击式互动柱状分布图（自由切换 `Tokens / 成本 / 请求` 与 `24 时 / 7 天 / 30 天 / 12 周`，点击柱体展开内联详情抽屉与分桶拆解/关联模型与请求跳转），以及请求日志/供应商/模型明细表（含成本、新增输入、输出、缓存命中、生成速度 `tok/s` 与首字时间 `TTFT`）。
+12. **内置 17 个 Agent 工具 + `/guard` 斜杠命令 + CLI**
+    - Agent 工具：`dsh_guard_status`、`dsh_guard_usage_stats`、`dsh_guard_context_audit`、`dsh_guard_mcp_probe`、`dsh_guard_model_routing`、`dsh_guard_security_baseline`、`dsh_guard_blueprint`、`dsh_guard_health_summary`、`dsh_guard_change_plan`、`dsh_guard_escalation_ticket`、`dsh_guard_scenes`、`dsh_guard_profile_diff`、`dsh_guard_storage_audit`、`dsh_guard_log_radar`、`dsh_guard_snapshots`、`dsh_guard_backup`、`dsh_guard_open`
+    - 斜杠命令：`/guard`、`/guard status`、`/guard usage [all|30d|7d|24h]`、`/guard context`、`/guard mcp`、`/guard routing`、`/guard baseline`、`/guard blueprint [save]`、`/guard summary`、`/guard plans [approve|cancel]`、`/guard tickets [suggest]`、`/guard scenes`、`/guard diff`、`/guard storage`、`/guard logs`、`/guard snapshots`、`/guard backup [web|desktop]`、`/guard open`
+    - CLI：`dsh-guard status|usage|context|mcp-probe|routing|baseline|blueprint|summary|plans|tickets|scenes|diff|storage|logs|snapshots|backup|repair|audit|open`（全面支持 `--json`）
 
 ---
 
 ## 技术与安全边界说明（何时需要原生桌面端）
 
-本伴生插件已经覆盖当前运行端的日常巡检、扩展与上下文治理、MCP 本地探活、密钥盲写与配置快照回滚需求；以下能力由于操作系统或安全架构限制，**无法在运行中的 DSH Node 宿主插件内部安全实现**，仅在独立进程外原生程序 **[DSHGuard Desktop (Windows)](https://github.com/gluztm/DSHGuard/releases/tag/2.4.3)** 中提供：
+本伴生插件已经覆盖当前运行端的日常巡检、扩展与上下文治理、MCP 本地探活、密钥盲写与配置快照回滚需求；以下能力由于操作系统或安全架构限制，**无法在运行中的 DSH Node 宿主插件内部安全实现**，仅在独立进程外原生程序 **[DSHGuard Desktop (Windows)](https://github.com/gluztm/DSHGuard/releases/tag/2.5.0)** 中提供：
 
 | 能力领域 | 伴生插件内置能力 | 仅独立原生桌面端提供（及原因） |
 | :--- | :--- | :--- |
@@ -58,7 +61,7 @@
 | **系统级备份恢复** | YAML/JSON 配置文件实时对比、置顶保护与白名单回滚 | **整包扩展目录 ZIP 归档 + 主程序崩溃带外恢复**：涵盖整套 `node_modules` 与主程序启停的重型恢复必须脱离 DSH 宿主进程独立调度。 |
 
 - 若本机已安装 Windows 原生桌面端，插件右上角会自动显示「打开桌面端」快捷入口。
-- 仅需要上述带外桌面功能时，可在 [GitHub Release v2.4.3](https://github.com/gluztm/DSHGuard/releases/tag/2.4.3) 获取 [DSHGuard-Setup-2.4.3.exe](https://github.com/gluztm/DSHGuard/releases/download/2.4.3/DSHGuard-Setup-2.4.3.exe)（源码可审计，基于 .NET 10 + WPF 原生构建）。
+- 仅需要上述带外桌面功能时，可在 [GitHub Release v2.5.0](https://github.com/gluztm/DSHGuard/releases/tag/2.5.0) 获取 [DSHGuard-Setup-2.5.0.exe](https://github.com/gluztm/DSHGuard/releases/download/2.5.0/DSHGuard-Setup-2.5.0.exe)（源码可审计，基于 .NET 10 + WPF 原生构建）。
 
 ## 许可协议
 

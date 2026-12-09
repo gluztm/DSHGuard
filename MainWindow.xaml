@@ -615,12 +615,6 @@
                                     <TextBlock Text="状态" FontSize="13" Foreground="#CFCFD6" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                            <Border x:Name="NavLogs" Style="{StaticResource JellyNav}" MouseLeftButtonDown="LogButton_Click" MouseEnter="MenuBtn_MouseEnter" MouseLeave="MenuBtn_MouseLeave">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                    <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="#CFCFD6" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <TextBlock Text="日志" FontSize="13" Foreground="#CFCFD6" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
                             <!-- 2.2.1：左侧功能栏的项一律不挂悬浮说明（用户要求去掉）。新增导航项时请保持一致。 -->
                             <Border x:Name="NavSnapshots" Style="{StaticResource JellyNav}" MouseLeftButtonDown="SnapshotButton_Click" MouseEnter="MenuBtn_MouseEnter" MouseLeave="MenuBtn_MouseLeave">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
@@ -633,6 +627,12 @@
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                                     <TextBlock Text="&#xE9D2;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="#CFCFD6" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <TextBlock Text="趋势" FontSize="13" Foreground="#CFCFD6" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="NavUsage" Style="{StaticResource JellyNav}" MouseLeftButtonDown="UsageButton_Click" MouseEnter="MenuBtn_MouseEnter" MouseLeave="MenuBtn_MouseLeave">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                    <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="#CFCFD6" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBlock Text="用量" FontSize="13" Foreground="#CFCFD6" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="NavPlugins" Style="{StaticResource JellyNav}" MouseLeftButtonDown="PluginsButton_Click" MouseEnter="MenuBtn_MouseEnter" MouseLeave="MenuBtn_MouseLeave">
@@ -737,93 +737,6 @@
                                          Text="（启动引擎后这里显示最近的输出）"/>
                             </StackPanel>
                         </Border>
-                    </Grid>
-
-                    <!-- 日志视图 -->
-                    <Grid x:Name="LogsView" Visibility="Collapsed">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="日志" FontSize="18" FontWeight="SemiBold"
-                                   Foreground="#F5F5F7" Margin="0,0,0,10"/>
-                        <!-- 日志筛选标签（2.4.0 统一圆角分段胶囊轨道） -->
-                        <Border Grid.Row="1" Style="{StaticResource SegTrack}" Margin="0,0,0,8">
-                            <StackPanel Orientation="Horizontal">
-                                <Border x:Name="LogFilterAll" Style="{StaticResource SegPill}"
-                                        Background="#007AFF"
-                                        MouseLeftButtonDown="LogFilterAll_Click"
-                                        ToolTip="显示所有日志（包括通用、桌面版和 Web 版）">
-                                    <TextBlock Text="全部" FontSize="12" FontWeight="SemiBold" Foreground="White"/>
-                                </Border>
-                                <Border x:Name="LogFilterDesktop" Style="{StaticResource SegPill}"
-                                        MouseLeftButtonDown="LogFilterDesktop_Click"
-                                        ToolTip="仅显示桌面版日志（exe启动、运行、崩溃相关）">
-                                    <TextBlock Text="桌面版" FontSize="12" Foreground="#8E8E93"/>
-                                </Border>
-                                <Border x:Name="LogFilterWeb" Style="{StaticResource SegPill}"
-                                        MouseLeftButtonDown="LogFilterWeb_Click"
-                                        ToolTip="仅显示 Web 版日志（端口、服务、网络相关）">
-                                    <TextBlock Text="Web 版" FontSize="12" Foreground="#8E8E93"/>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-                        <!-- 选择日志来源工具条 -->
-                        <Grid Grid.Row="2" Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <ComboBox x:Name="LogFilePicker" Grid.Column="0" Style="{StaticResource SlimCombo}"
-                                      SelectionChanged="LogFilePicker_SelectionChanged"/>
-                            <Border Grid.Column="1" Style="{StaticResource MiniBtn}" BorderThickness="0" Margin="8,0,0,0"
-                                    x:Name="LogRefreshBtn" Background="#34C759"
-                                    MouseLeftButtonDown="RefreshLog_Click"
-                                    ToolTip="重新读取当前日志文件">
-                                <TextBlock Text="刷新" FontSize="12" Foreground="#F5F5F7"/>
-                            </Border>
-                            <!-- 打开目录 / 导出诊断：原来是 MiniBtn 的默认半透明白（#18FFFFFF，日间映射成
-                                 半透明黑 ⇒ 灰底深字）。用户 2026-10-04 反馈"这俩按钮还是发黑"，
-                                 并要求"改个有颜色的" ⇒ 这里改回品牌蓝实底 #007AFF，与同排「复制日志」同色：
-                                 绿色「刷新」是这一行的主操作，其余三颗同色的次级操作，一眼分得出主次。
-                                 #007AFF 不在主题映射表里 ⇒ 两套主题同一个值；它满足 IsAccent 的
-                                 "b>180 && r<130" ⇒ 白字在两套主题下都保持白色。 -->
-                            <Border Grid.Column="2" Style="{StaticResource MiniBtn}" BorderThickness="0" Margin="8,0,0,0"
-                                    x:Name="LogOpenDirBtn"
-                                    Background="#007AFF"
-                                    MouseLeftButtonDown="OpenLogFolder_Click" ToolTip="打开日志目录">
-                                <TextBlock Text="打开目录" FontSize="12" Foreground="White"/>
-                            </Border>
-                            <Border Grid.Column="3" Style="{StaticResource MiniBtn}" BorderThickness="0" Margin="8,0,0,0"
-                                    x:Name="LogExportBtn"
-                                    Background="#007AFF"
-                                    MouseLeftButtonDown="ExportDiagnostics_Click"
-                                    ToolTip="把日志、设置与运行环境打包成一个压缩包（方便发给作者排查）">
-                                <TextBlock Text="导出诊断" FontSize="12" Foreground="White"/>
-                            </Border>
-                            <Border Grid.Column="4" Style="{StaticResource MiniBtn}" BorderThickness="0" Margin="8,0,0,0"
-                                    Background="#007AFF" MouseLeftButtonDown="CopyLog_Click"
-                                    ToolTip="把当前显示的日志内容复制到剪贴板">
-                                <TextBlock Text="复制日志" FontSize="12" Foreground="White"/>
-                            </Border>
-                        </Grid>
-                        <!-- 日志正文 -->
-                        <TextBox x:Name="LogBox" Grid.Row="3" Style="{StaticResource GuardConsoleBox}" IsReadOnly="True" AcceptsReturn="True"
-                                 TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
-                                 HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12.5"
-                                 Background="{DynamicResource Brush.Surface.Card}" Foreground="#EDEDF2"
-                                 BorderBrush="{DynamicResource Brush.Border.Default}"
-                                 BorderThickness="1" Padding="10"/>
-                        <!-- 日志状态行 -->
-                        <TextBlock Grid.Row="5" x:Name="ConsoleStatusText" FontSize="11" Foreground="#5AC8FA"
-                                   Margin="0,8,0,0" TextWrapping="Wrap"/>
                     </Grid>
 
                     <!-- 快照视图 -->
@@ -986,6 +899,57 @@
                                             <ToggleButton x:Name="GitHubModeToggle" Grid.Column="1" Style="{StaticResource IosSwitch}"
                                                           Checked="GitHubMode_Changed" Unchecked="GitHubMode_Changed"/>
                                         </Grid>
+                                        <StackPanel x:Name="GitHubAccelOptionsPanel" Margin="0,4,0,2">
+                                            <Grid Margin="0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="加速策略" FontSize="12" Foreground="#8E8E93" VerticalAlignment="Center"
+                                                           ToolTip="智能自动：先直连，失败自动切换多节点镜像并冷却故障节点；镜像优先：直接走最快可用加速节点"/>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                    <Border x:Name="GitHubStrategyAutoBtn" Style="{StaticResource MiniBtn}" Padding="10,4" Margin="0,0,6,0"
+                                                            MouseLeftButtonDown="GitHubStrategyAuto_Click"
+                                                            ToolTip="先尝试直连，不通时自动切换备用镜像并记忆失效主机">
+                                                        <TextBlock x:Name="GitHubStrategyAutoText" Text="智能自动" FontSize="11.5" Foreground="#F5F5F7"/>
+                                                    </Border>
+                                                    <Border x:Name="GitHubStrategyMirrorBtn" Style="{StaticResource MiniBtn}" Padding="10,4"
+                                                            MouseLeftButtonDown="GitHubStrategyMirror_Click"
+                                                            ToolTip="优先使用国内多节点加速镜像，全部失败后再回退直连">
+                                                        <TextBlock x:Name="GitHubStrategyMirrorText" Text="镜像优先" FontSize="11.5" Foreground="#F5F5F7"/>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Grid>
+                                            <Grid Margin="0,6,0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="72"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="自建/镜像" FontSize="12" Foreground="#8E8E93" VerticalAlignment="Center"
+                                                           ToolTip="可选填写自建或第三方 https:// 加速前缀，留空使用内置多节点容灾镜像池"/>
+                                                <TextBox x:Name="GitHubCustomMirrorBox" Grid.Column="1" Height="28" FontSize="11.5" FontFamily="Consolas"
+                                                         Background="{DynamicResource Brush.Surface.Input}" Foreground="{DynamicResource Brush.Text.Primary}"
+                                                         BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" Padding="6,0"
+                                                         VerticalContentAlignment="Center"
+                                                         LostFocus="GitHubCustomMirror_LostFocus" KeyDown="GitHubCustomMirror_KeyDown"
+                                                         ToolTip="示例：https://gh-proxy.org（留空使用内置多节点镜像池）"/>
+                                                <Border x:Name="GitHubProbeBtn" Grid.Column="2" Style="{StaticResource MiniBtn}" BorderThickness="0"
+                                                        Background="#007AFF" Padding="10,4" Margin="6,0,0,0"
+                                                        MouseLeftButtonDown="GitHubProbe_Click"
+                                                        ToolTip="并发实测直连与所有活跃加速节点（含自建前缀），自动剔除故障或劫持节点">
+                                                    <TextBlock x:Name="GitHubProbeBtnText" Text="诊断测速" FontSize="11.5" Foreground="White"/>
+                                                </Border>
+                                                <Border x:Name="GitHubCustomMirrorClearBtn" Grid.Column="3" Style="{StaticResource MiniBtn}" Padding="8,4" Margin="6,0,0,0"
+                                                        MouseLeftButtonDown="GitHubCustomMirrorClear_Click"
+                                                        ToolTip="清空自定义镜像，恢复内置多节点镜像池">
+                                                    <TextBlock Text="清空" FontSize="11.5" Foreground="#8E8E93"/>
+                                                </Border>
+                                            </Grid>
+                                            <TextBlock x:Name="GitHubProbeResultText" FontSize="11" Foreground="#8E8E93"
+                                                       TextWrapping="Wrap" Margin="0,5,0,0" Visibility="Collapsed"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
 
@@ -1120,6 +1084,19 @@
                                                 <TextBlock Text="..." FontSize="13" Foreground="#F5F5F7"/>
                                             </Border>
                                         </Grid>
+
+                                        <StackPanel Orientation="Horizontal" Margin="92,2,0,6">
+                                            <Border x:Name="PathsOpenLogDirBtn" Style="{StaticResource MiniBtn}" BorderThickness="0"
+                                                    Background="#007AFF" MouseLeftButtonDown="OpenLogFolder_Click"
+                                                    ToolTip="在文件管理器中打开诊断与异常日志目录">
+                                                <TextBlock Text="打开日志目录" FontSize="12" Foreground="White"/>
+                                            </Border>
+                                            <Border x:Name="PathsExportDiagBtn" Style="{StaticResource MiniBtn}" BorderThickness="0"
+                                                    Background="#007AFF" Margin="8,0,0,0" MouseLeftButtonDown="ExportDiagnostics_Click"
+                                                    ToolTip="把日志、设置与运行环境打包成一个压缩包">
+                                                <TextBlock Text="导出诊断" FontSize="12" Foreground="White"/>
+                                            </Border>
+                                        </StackPanel>
 
                                         <Grid Margin="0,5">
                                             <Grid.ColumnDefinitions>
@@ -1741,6 +1718,32 @@
                              正是按"右下对齐"断言这一行的（右下=Right+Bottom），没必要为一个
                              视觉上无差别的属性去改断言。 -->
                         <StackPanel x:Name="TrendsCornerHost" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,6,2,0"/>
+                    </Grid>
+
+                    <!-- 本地用量统计视图（2.5+）：扫描 ~/.dsh 本地会话遥测（不含正文与凭据） -->
+                    <Grid x:Name="UsageView" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="用量统计" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Primary}"/>
+                                <TextBlock x:Name="UsageHeaderSummary" Text="正在统计本机已保存会话..." FontSize="11.5" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="0,3,0,0"/>
+                            </StackPanel>
+                            <Border x:Name="UsageRefreshBtn" Grid.Column="1" Style="{StaticResource MiniBtn}" Padding="12,5"
+                                    VerticalAlignment="Center" MouseLeftButtonDown="UsageRefreshBtn_Click"
+                                    ToolTip="重新扫描本机已保存会话用量">
+                                <TextBlock Text="刷新统计" FontSize="12" Foreground="{DynamicResource Brush.Text.Primary}"/>
+                            </Border>
+                        </Grid>
+                        <ScrollViewer x:Name="UsageScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" SizeChanged="UsageScrollViewer_SizeChanged">
+                            <StackPanel x:Name="UsageRoot" Margin="0,0,8,10"/>
+                        </ScrollViewer>
                     </Grid>
 
                     <!-- 综合管理视图（2.2.6）：整屏由 MainWindow.Unified.cs 的 RenderUnified() 代码生成，

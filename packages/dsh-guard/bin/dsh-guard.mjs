@@ -54,6 +54,12 @@ import {
   tuneProviderRouting,
   updateEscalationTicket,
   writeHealthSummaryProjection,
+  collectUsageStats,
+  formatUsageText,
+  loadPricingConfig,
+  normalizeUsageRange,
+  queryUsageRequests,
+  syncDshRequestIndex,
 } from '../lib/inspector.mjs'
 
 function parseArgs(argv) {
@@ -96,6 +102,17 @@ function parseArgs(argv) {
     hours: 168,
     minAgeDays: 0,
     limit: 20,
+    range: 'all',
+    project: '',
+    refreshFlag: false,
+    syncIndexFlag: false,
+    requestsFlag: false,
+    pricingFlag: false,
+    reqStatus: 'all',
+    reqProvider: '',
+    reqModel: '',
+    reqSearch: '',
+    page: 1,
     dshHome: undefined,
     guardHome: undefined,
     help: false,
@@ -117,6 +134,38 @@ function parseArgs(argv) {
       opts.overwrite = true
     } else if (arg === '--write') {
       opts.writeFlag = true
+    } else if (arg === '--refresh') {
+      opts.refreshFlag = true
+    } else if (arg === '--sync-index') {
+      opts.syncIndexFlag = true
+    } else if (arg === '--requests') {
+      opts.requestsFlag = true
+    } else if (arg === '--pricing') {
+      opts.pricingFlag = true
+    } else if (arg === '--provider' && i + 1 < argv.length) {
+      opts.reqProvider = argv[++i]
+    } else if (arg.startsWith('--provider=')) {
+      opts.reqProvider = arg.slice('--provider='.length)
+    } else if (arg === '--model' && i + 1 < argv.length) {
+      opts.reqModel = argv[++i]
+    } else if (arg.startsWith('--model=')) {
+      opts.reqModel = arg.slice('--model='.length)
+    } else if (arg === '--search' && i + 1 < argv.length) {
+      opts.reqSearch = argv[++i]
+    } else if (arg.startsWith('--search=')) {
+      opts.reqSearch = arg.slice('--search='.length)
+    } else if (arg === '--page' && i + 1 < argv.length) {
+      opts.page = Number(argv[++i]) || 1
+    } else if (arg.startsWith('--page=')) {
+      opts.page = Number(arg.slice('--page='.length)) || 1
+    } else if (arg === '--range' && i + 1 < argv.length) {
+      opts.range = argv[++i]
+    } else if (arg.startsWith('--range=')) {
+      opts.range = arg.slice('--range='.length)
+    } else if (arg === '--project' && i + 1 < argv.length) {
+      opts.project = argv[++i]
+    } else if (arg.startsWith('--project=')) {
+      opts.project = arg.slice('--project='.length)
     } else if (arg === '--op' && i + 1 < argv.length) {
       opts.planOp = argv[++i]
     } else if (arg.startsWith('--op=')) {
@@ -260,6 +309,9 @@ function parseArgs(argv) {
   if (opts.command === 'summary' && positionals[1]) {
     opts.target = positionals[1]
   }
+  if ((opts.command === 'usage' || opts.command === 'stats') && positionals[1]) {
+    opts.range = positionals[1]
+  }
   return opts
 }
 
@@ -276,6 +328,7 @@ function printHelp() {
       '',
       '用法:',
       '  dsh-guard status [--target desktop|web] [--dsh-home PATH] [--json]',
+      '  dsh-guard usage [all|30d|7d|24h] [--range R] [--project NAME] [--limit N] [--requests] [--sync-index] [--pricing] [--refresh] [--json]',
       '  dsh-guard context [--target desktop|web] [--dsh-home PATH] [--json]',
       '  dsh-guard mcp-probe [--target desktop|web] [--dsh-home PATH] [--json]',
       '  dsh-guard scenes [--target desktop|web] [--preview ID | --apply ID] [--dry-run] [--json]',
@@ -608,6 +661,51 @@ async function main() {
   if (opts.command === 'open') {
     const res = openGuard({ guardHome: opts.guardHome, launch: opts.launch })
     console.log(opts.json ? JSON.stringify(res, null, 2) : res.message)
+    return
+  }
+
+  if (opts.command === 'usage' || opts.command === 'stats') {
+    if (opts.syncIndexFlag) {
+      const syncRes = syncDshRequestIndex({ dshHome, forceRefresh: opts.refreshFlag })
+      console.log(opts.json ? JSON.stringify(syncRes, null, 2) : `DSH 请求索引已同步：${syncRes.indexedSessions} 个会话 / ${syncRes.indexedRequests} 条请求（耗时 ${syncRes.elapsedMs}ms）`)
+      return
+    }
+    if (opts.pricingFlag) {
+      const cfg = loadPricingConfig(dshHome)
+      console.log(opts.json ? JSON.stringify(cfg, null, 2) : `币种=${cfg.currency} · 汇率=${cfg.usdToCnyRate} · 峰谷=${cfg.peakPricingEnabled}`)
+      return
+    }
+    if (opts.requestsFlag) {
+      const reqRes = queryUsageRequests({
+        dshHome,
+        range: normalizeUsageRange(opts.range),
+        project: opts.project,
+        provider: opts.reqProvider,
+        model: opts.reqModel,
+        status: opts.ticketStatus || opts.reqStatus || 'all',
+        search: opts.reqSearch,
+        page: opts.page,
+        pageSize: Math.max(10, opts.limit || 25),
+        forceRefresh: opts.refreshFlag,
+      })
+      if (opts.json) {
+        console.log(JSON.stringify(reqRes, null, 2))
+      } else {
+        console.log(`DSH 请求日志（共 ${reqRes.total} 条，成功 ${reqRes.okCount}，失败/重试 ${reqRes.errorCount}，第 ${reqRes.page}/${reqRes.totalPages} 页）`)
+        for (const r of reqRes.items) {
+          console.log(`  [${new Date(r.at).toISOString()}] ${r.source} | ${r.provider}/${r.model} | ${r.statusCode || r.errorCode} | ${reqRes.currencySymbol}${r.cost.toFixed(4)} | in=${r.input} out=${r.output} hit=${r.cacheRead}`)
+        }
+      }
+      return
+    }
+    const report = collectUsageStats({
+      dshHome,
+      range: normalizeUsageRange(opts.range),
+      project: opts.project,
+      limitLogs: Math.max(20, opts.limit || 200),
+      forceRefresh: opts.refreshFlag,
+    })
+    console.log(opts.json ? JSON.stringify(report, null, 2) : formatUsageText(report))
     return
   }
 

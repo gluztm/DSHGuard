@@ -414,7 +414,7 @@ public static class PluginMarket
 
     public const int MaxScreenshots = 6;
     public const string ImageProxy1 = GitHubRoute.PrefixGhProxy;
-    public const string ImageProxy2 = GitHubRoute.PrefixGhFast;
+    public const string ImageProxy2 = GitHubRoute.PrefixGhProxyOrg;
 
     /// <summary>截图仅允许 GitHub 自有图床（与 dsh-market 同一限制：其他域名一律不加载）。</summary>
     private static readonly string[] AllowedImageHosts =

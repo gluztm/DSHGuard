@@ -298,9 +298,40 @@ public static partial class SelfTest
                     w.LoadingHoverForTest(true);
                     w.LayoutForTest(ShotW, ShotH);
                     break;
-                case "logs":
-                    w.ShowViewForTest("logs");
+                case "usage":
+                    w.ShowViewForTest("usage");
+                    w.PrimeUsageFromDiskForTest();
+                    w.SetUsageSubTabForTest("overview");
                     w.LayoutForTest(ShotW, ShotH);
+                    PumpUntil(() => false, 200);
+                    break;
+                case "usage-cost":
+                    w.ShowViewForTest("usage");
+                    w.PrimeUsageFromDiskForTest();
+                    w.SetUsageSubTabForTest("cost");
+                    w.LayoutForTest(ShotW, ShotH);
+                    PumpUntil(() => false, 200);
+                    break;
+                case "usage-models":
+                    w.ShowViewForTest("usage");
+                    w.PrimeUsageFromDiskForTest();
+                    w.SetUsageSubTabForTest("models");
+                    w.LayoutForTest(ShotW, ShotH);
+                    PumpUntil(() => false, 200);
+                    break;
+                case "usage-requests":
+                    w.ShowViewForTest("usage");
+                    w.PrimeUsageFromDiskForTest();
+                    w.SetUsageSubTabForTest("requests");
+                    w.LayoutForTest(ShotW, ShotH);
+                    PumpUntil(() => false, 200);
+                    break;
+                case "usage-pricing":
+                    w.ShowViewForTest("usage");
+                    w.PrimeUsageFromDiskForTest();
+                    w.SetUsageSubTabForTest("pricing");
+                    w.LayoutForTest(ShotW, ShotH);
+                    PumpUntil(() => false, 200);
                     break;
                 case "unified-compat":
                     // 出图用：给「综合管理」的插件表灌一份**带兼容状态**的样本。

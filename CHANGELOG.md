@@ -5,17 +5,26 @@
 
 版本号规则：前两位是发布号（1.0 是首个发布版），同一次发布内的小修改累加第三位。
 
-## [2.5.0] - 2026-11-26
+## [2.5.0] - 2026-12-09
 
-### 新增
-- **工作流场景切换器（Scene / Loadout Manager，`lib/scenes.mjs`）**：内置 `lean-coding`（轻量编码）、`creative-full`（全量创作）、`safe-mode`（安全极简）3 套预设模板及 `~/.dsh/guard-state/scenes.json` 自定义场景增删保存；内置通用扩展分类器；切换前提供 L0 Dry-Run 预览，应用时执行「自动 `auto-scene` 快照 → 无损切换插件/MCP/用户级 Skills → 写入单条 `scene.apply` 聚合审计」事务，并始终保护 `@deepseek-ai/*` 核心组件与插件自身。
-- **按需显式双端配置比对与无损合并（`lib/sync.mjs`）**：保持默认启动与状态面板严格单端聚焦零冗余；仅在用户显式触发时对 `web` ↔ `desktop` 的 `llm-providers`、`mcp-servers`、`permissions` 区块执行逐块对比，使用原始 YAML 块级合并（完整保留 `!!js` 标签、注释及目标端独有条目，零明文密钥处理，写入前保留 `auto-sync` 快照）。
-- **`~/.dsh` 存储热力统计与可逆回收清理（`lib/hygiene.mjs`）**：盘点 10 个标准目录与备份文件占比，强制跳过软链接、置顶快照及所有凭据/密钥备份（`.credentials.yaml.bak-*` 等）；提供 Dry-Run 预估、可逆移入 `~/.dsh/guard-recycle/<batchId>` 及一键还原，绝不执行不可逆删除。
-- **运行时低 Token 日志故障雷达（`lib/hygiene.mjs`）**：有界扫描 `~/.dsh/logs` 与宿主崩溃日志（单文件末尾 256 KB、最多 40 文件），实时脱敏 API Key / Bearer Token / 家目录路径并跳过分隔符噪音，按签名聚合计数、组件归因并给出修复建议。
-- **侧边栏「维护 / Ops」第 6 页签与全端接口扩展**：在「扩展」页签集成场景切换与预览条，新增懒加载的「维护」页签；后端扩展至 22 条带鉴权 HTTP 路由、10 个严格符合 `@deepseek-ai/dsh-tools` 规范的 Agent 工具（新增 `dsh_guard_scenes`、`dsh_guard_profile_diff`、`dsh_guard_storage_audit`、`dsh_guard_log_radar`）、`/guard scenes|diff|storage|logs` 斜杠命令及 `dsh-guard` CLI 新子命令。
+### 桌面端 2.5.0 重大升级
 
-### 变更
-- 将 `@gluztm/dsh-guard` 伴生插件升级至 `v2.5.0`；`/api/dsh-guard/overview` 附带轻量 `sceneCount` 与 24h `logRadarSummary`。
+#### 新增
+- **局内免安装向导热更新（`DSHGuard-Portable-2.5.0.zip` + 脱壳交换器）**：版本检查与「设置 → 版本」优先识别发行版中的便携热更包，下载并校验通过后通过脱壳替换器自动完成「等待主进程退出 → 原地替换 `DSHGuard.exe` 与 `Tools/*.ps1` → 自动重启恢复界面」，失败自动回滚，全程无需运行 Inno 安装包且不中断正在运行的 DSH 引擎。
+- **DSH 专属「用量」中心（`Ctrl+4` / `Ctrl+0`，仅统计 DSH 本机记录）**：
+  - 增量索引 DSH 本机 `~/.dsh/storages/session_projcache/sessions` 与 `.zst` 压缩日志（绝不读取正文与绝对路径），按项目与时间窗口（`全部 / 30 天 / 7 天 / 24 小时`）切片，支持美元/人民币汇率实时折算及输入/输出/缓存读写分档与峰谷计费。
+  - **4 维可交互 KPI + 互动柱状分布图 + L0–L3 渐进式披露**：支持切换 `Tokens / 成本 / 请求` 与 `24 时 / 7 天 / 30 天 / 12 周` 分档；点击任意柱体就地展开内联详情抽屉（支持前后切换、四分桶堆叠占比条、关联模型与请求明细钻取及直跳「请求日志」）。
+  - **请求日志 / 供应商 / 模型明细页**：支持按状态码、供应商、关键词检索筛选及按时间/成本排序，并随窗口最大化/拉伸同步自适应扩展宽高与按比例列宽。
+
+#### 变更与重构
+- **GitHub 多线智能选路修复与健康自愈（`GitHubRoute`）**：下线实测大面积失效的 `ghfast.top` / `ghproxy.net`，内置经复测验证的 5 组活跃多节点线路（`gh-proxy.com`、`gh-proxy.org`、`cdn.gh-proxy.com`、`hk.gh-proxy.com`、`edgeone.gh-proxy.com`）与自定义加速前缀支持，新增节点延时测速排序与失败 5 分钟冷却自动恢复。
+- **导航聚焦与冗余文案清理**：移除使用率较低的独立「日志」导航页（状态页实时输出与「设置 → 路径」/「说明页」日志入口继续保留），左侧九大功能区重排对齐 `Ctrl+1` ~ `Ctrl+9`（状态/快照/趋势/用量/插件/综合/凭据/设置/说明）；桌面端与插件端前端同步移除「《西游记》」折算提示，界面聚焦真实用量数据。
+- **单实例跨进程托盘唤醒加固**：新增 `DSHGuard-ShowWindowEvent` 命名事件，确保已有实例最小化或驻留托盘时再次启动能可靠拉起主窗。
+- **巨石文件全面模块化拆分**：将 C# 侧 `MainWindow.xaml.cs`、`MainWindow.Tools.cs`、`PluginManager.cs`、`PluginSource.cs` 与 `SelfTest.cs` 拆分为 `Usage/`、`Unified/`、`Plugins/`、`Snapshots/`、`SelfTest/` 等清晰局部文件（`--selftest` 达 1195 项全绿通过）。
+
+### 伴生插件 `@gluztm/dsh-guard` v2.8.0（跨平台协同演进）
+- **右侧栏与主面板共享的 DSH 用量与成本统计**：内置基于 `node:zlib` 的流式解析与增量索引引擎、互动柱状分布图 + L0–L3 渐进式披露抽屉、Flex 宿主收缩态宽度自适配修复，以及 `src/client/*` 32 模块拆分构建（严格保持零秘密读取、`dsh-trust-check` 零红线与纯 LF 规范）。
+- **控制面与治理能力汇总（`2.5.0` → `v2.8.0`）**：包含 **工作流场景切换器（`lib/scenes.mjs`）**、**按需显式双端配置比对合并（`lib/sync.mjs`）**、**`~/.dsh` 存储热力可逆回收清理与脱敏日志雷达（`lib/hygiene.mjs`）**、**无密钥模型路由健康矩阵（`lib/routing.mjs`）**、**宿主安全基线审计与脱敏环境蓝图（`lib/baseline.mjs`）**，以及 **标准只读态势投影 / L1-L2 变更单审批 / 带外工单升级契约（`lib/contract.mjs`）**，全面扩展至 42 条带鉴权 HTTP 路由与 17 个 Agent 工具（含 `/guard usage` 等斜杠命令与 CLI 子命令）。
 
 ## [2.4.3] - 2026-11-19
 

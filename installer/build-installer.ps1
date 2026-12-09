@@ -205,9 +205,31 @@ try {
     & $iscc "/DAppVersion=$Version" "/DVersionInfoVersion=$versionInfo" "/DCommitId=$commit" "installer\DSHGuard.iss" | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "ISCC 打包失败（退出码 $LASTEXITCODE）" }
 
-    # ── 4. 产物与校验和 ──
+    # ── 4. 产物、便携热更包与校验和 ──
     $setup = Get-ChildItem "dist\DSHGuard-Setup-$Version.exe" -ErrorAction SilentlyContinue
     if (-not $setup) { throw "没找到安装包产物" }
+
+    # 2.5+ 局内无缝热更包（免安装向导：DSHGuard-Portable-<ver>.zip，只含白名单运行时文件）
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $portableName = "DSHGuard-Portable-$Version.zip"
+    $portablePath = Join-Path $root "dist\$portableName"
+    if (Test-Path $portablePath) { Remove-Item $portablePath -Force }
+    $zip = [System.IO.Compression.ZipFile]::Open($portablePath, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $zip, (Join-Path $root "$payload\DSHGuard.exe"), "DSHGuard.exe", [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $zip, (Join-Path $root "$payload\whale-girl.ico"), "whale-girl.ico", [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        foreach ($f in $expectedTools) {
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $zip, (Join-Path $root "$payload\Tools\$f"), "Tools/$f", [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
+    }
+    finally {
+        $zip.Dispose()
+    }
+    if (-not (Test-Path $portablePath)) { throw "没找到便携热更包产物：$portablePath" }
     # 审计修正（2026-10-19）：部分 Windows PowerShell 5.1 环境里没有 Get-FileHash 这个 cmdlet
     #   （精简镜像缺 Microsoft.PowerShell.Utility 的部分实现）。⚠ 这类"命令不存在"错误属于
     #   **命令解析期**，-ErrorAction SilentlyContinue 压不住（实测仍抛 CommandNotFoundException），
@@ -225,22 +247,20 @@ try {
         finally { $sha.Dispose() }
     }
     $hash = Get-Sha256 $setup.FullName
+    $portableHash = Get-Sha256 $portablePath
     $payloadExe = Join-Path $root "installer\payload\DSHGuard.exe"
     $payloadHash = Get-Sha256 $payloadExe
 
-    # ── 4b. 哈希落盘（2.3.2）：双哈希 + 提交号写进 SHA256SUMS-<ver>.txt ──
-    #   为什么必须落盘：此前哈希只打到控制台就散了，谁也没法在事后核对「装进机器的是哪个字节」。
-    #   现在这个文件同时记 payload 与 setup 两个哈希 + 提交号 + 自检结论 ⇒
-    #   第三方拿到安装包后，可以验证「包里的 payload 哈希 == 记录里的 payload 哈希」。
+    # ── 4b. 哈希落盘（2.3.2）：双产物 + payload 哈希 + 提交号写进 SHA256SUMS-<ver>.txt ──
     $sums = Join-Path $root "dist\SHA256SUMS-$Version.txt"
-    # 注释一律英文：这份文件用 ASCII 落盘（见下方编码说明），中文会变成一串 "?"。
     $selftestNote = if ($SkipSelfTest) { "SKIPPED (-SkipSelfTest)" } else { "PASSED (EXIT=0 / FAIL=0 / PASS=$passCount / SKIP=$skipCount)" }
     $lines = @(
         "$hash  $($setup.Name)",
+        "$portableHash  $portableName",
         "",
         "# version $Version / commit $commit / built $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
         "# tree $treeState",
-        "# payload sha256: $payloadHash  (installer\payload\DSHGuard.exe, embedded in this installer, $([math]::Round((Get-Item $payloadExe).Length / 1MB, 1)) MB)",
+        "# payload sha256: $payloadHash  (installer\payload\DSHGuard.exe, embedded in this installer/portable, $([math]::Round((Get-Item $payloadExe).Length / 1MB, 1)) MB)",
         "# selftest gate: $selftestNote",
         "#   (count taken on the PAYLOAD binary. The count depends on whether the",
         "#    source tree is reachable from the run directory: one assertion checks the",
@@ -249,22 +269,24 @@ try {
         "#    and one more SKIP than a run inside the repo.)",
         "# code signing: unsigned builds trigger SmartScreen (need 'More info -> Run anyway')"
     )
-    # ⚠ 编码用 ASCII + LF 而不是 Out-File（Windows PowerShell 5.1 的 Out-File -Encoding UTF8 会写 BOM，
-    #   且 Out-File 默认写 CRLF，会让 Git/Linux `sha256sum -c` 把行尾 `\r` 当成文件名的一部分报 FAILED）。
-    #   这份文件里全是 ASCII ⇒ 注释也必须写英文，写中文会变成一串 "?"。
-    #   既有惯例见 dist\SHA256SUMS-2.3.0.txt（无 BOM、纯 ASCII、LF）。
     [System.IO.File]::WriteAllText($sums, (($lines -join "`n") + "`n"), [System.Text.Encoding]::ASCII)
     Write-Host "   校验记录：$sums" -ForegroundColor Green
 
     # 自校验（2.3.2）：刚写下的记录必须与磁盘上的实际字节吻合，否则这份记录本身就是谎话。
     $allLines = @(Get-Content $sums)
     $readBack = @($allLines | Where-Object { $_ -match '^[0-9A-Fa-f]{64}\s' })
-    if ($readBack.Count -ne 1) { throw "校验记录格式不对（应有 1 行安装包哈希，实际 $($readBack.Count) 行）" }
-    $parts = $readBack[0] -split '\s+', 2
-    $expectSetup = $parts[0]; $setupName = $parts[1].Trim()
-    if ($setupName -ne $setup.Name) { throw "校验记录文件名不对（期望 $($setup.Name)，实际 $setupName）" }
-    $actualSetup = Get-Sha256 $setup.FullName
-    if ($actualSetup -ne $expectSetup) { throw "校验记录与安装包字节不符：$setupName（记录 $expectSetup / 实际 $actualSetup）" }
+    if ($readBack.Count -ne 2) { throw "校验记录格式不对（应有 2 行产物哈希，实际 $($readBack.Count) 行）" }
+    $expectedAssets = @{
+        $setup.Name   = $setup.FullName
+        $portableName = $portablePath
+    }
+    foreach ($line in $readBack) {
+        $parts = $line -split '\s+', 2
+        $expectSha = $parts[0]; $assetName = $parts[1].Trim()
+        if (-not $expectedAssets.ContainsKey($assetName)) { throw "校验记录包含未知文件名：$assetName" }
+        $actualSha = Get-Sha256 $expectedAssets[$assetName]
+        if ($actualSha -ne $expectSha) { throw "校验记录与产物字节不符：$assetName（记录 $expectSha / 实际 $actualSha）" }
+    }
 
     $payloadComments = @($allLines | Where-Object { $_ -match '^#\s*payload sha256:\s*([0-9A-Fa-f]{64})\b' })
     if ($payloadComments.Count -ne 1) { throw "校验记录缺少 payload sha256 注释行" }
@@ -278,6 +300,9 @@ try {
     Write-Host "✅ 安装包：$($setup.FullName)" -ForegroundColor Green
     Write-Host "   大小：$([math]::Round($setup.Length / 1MB, 1)) MB" -ForegroundColor Green
     Write-Host "   SHA256：$hash" -ForegroundColor Green
+    Write-Host "✅ 局内热更包：$portablePath" -ForegroundColor Green
+    Write-Host "   大小：$([math]::Round((Get-Item $portablePath).Length / 1MB, 1)) MB" -ForegroundColor Green
+    Write-Host "   SHA256：$portableHash" -ForegroundColor Green
     Write-Host "   payload SHA256：$payloadHash" -ForegroundColor Green
     Write-Host "   提交：$commit" -ForegroundColor Green
     Write-Host "   卸载器：装完后由 Inno 生成 unins000.exe（含「选择要删除的数据」页）" -ForegroundColor Green

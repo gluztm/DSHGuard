@@ -483,7 +483,7 @@ INSERT INTO providers (id, app_type, name, settings_config, website_url, sort_in
                 var rootBorder = w.FindName("RootBorder") as Border;
                 bool prevDark = ThemeManager.IsDark;
                 var matrixErrors = new List<string>();
-                string[] allViews = { "status", "logs", "trends", "plugins", "unified", "credentials", "settings", "about" };
+                string[] allViews = { "status", "usage", "trends", "plugins", "unified", "credentials", "settings", "about" };
 
                 foreach (bool dark in new[] { true, false })
                 {
@@ -595,11 +595,6 @@ INSERT INTO providers (id, app_type, name, settings_config, website_url, sort_in
                             CheckSurfaceControl("MarketSearchBox", msb.Background, msb.BorderThickness, false);
                         else
                             matrixErrors.Add("MarketSearchBox missing");
-
-                        if (w.FindName("LogBox") is TextBox lb)
-                            CheckSurfaceControl("LogBox", lb.Background, lb.BorderThickness, true);
-                        else
-                            matrixErrors.Add("LogBox missing");
 
                         var sampleMarketPlugin = new PluginMarket.MarketPlugin
                         {

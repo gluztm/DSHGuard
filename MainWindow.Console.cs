@@ -18,12 +18,11 @@ namespace DSHGuard;
 /// <summary>控制台视图：实时日志与本程序自带的快照浏览、选择性回滚；MainWindow 的 partial 部分类。</summary>
 public partial class MainWindow : Window
 {
-    // ═══ 视图状态（状态 / 日志 / 快照 / 设置 各自独立视图，窗口尺寸不变） ═══
+    // ═══ 视图状态（状态 / 快照 / 趋势 / 用量 / 插件 / 综合 / 凭据 / 设置 / 说明） ═══
     private readonly List<string> _logLines = new();
     private const int MaxLogLines = 3000;
     private List<SnapshotManager.Snapshot> _snapshots = new();
     private SnapshotManager.Snapshot? _selectedSnapshot;
-    private GuardTarget? _logFilterTarget = null;
 
     /// <summary>
     /// 快照页的作用域 = 全局目标 <c>_ctx</c>：决定"列出谁的快照 / 保存当前快照存谁"。
@@ -34,7 +33,6 @@ public partial class MainWindow : Window
     ///   老快照的 profile- 前缀路径，切一下开关就能把桌面版的文件覆盖到 Web 目录（或反过来），
     ///   这是失败开放。
     /// </summary>
-    private bool _viewInited;
     private GuardView _currentView = GuardView.Status;
     /// <summary>设置页当前选中的二级标签（常规 / 路径 / 版本）。</summary>
     private SettingsTab _settingsTab = SettingsTab.General;
@@ -59,7 +57,7 @@ public partial class MainWindow : Window
     /// </summary>
     private const double CheckRowMarginV = 2;
 
-    public enum GuardView { Status, Logs, Snapshots, Trends, Plugins, Unified, Credentials, Settings, About }
+    public enum GuardView { Status, Snapshots, Trends, Usage, Plugins, Unified, Credentials, Settings, About }
 
     /// <summary>设置页的二级标签（版本页已并入设置，不再有独立的「版本详情」视图）。</summary>
     private enum SettingsTab { General, Paths, Version, Advanced }
@@ -79,9 +77,9 @@ public partial class MainWindow : Window
             _currentView = view;
 
             StatusView.Visibility = view == GuardView.Status ? Visibility.Visible : Visibility.Collapsed;
-            LogsView.Visibility = view == GuardView.Logs ? Visibility.Visible : Visibility.Collapsed;
             SnapshotsView.Visibility = view == GuardView.Snapshots ? Visibility.Visible : Visibility.Collapsed;
             TrendsView.Visibility = view == GuardView.Trends ? Visibility.Visible : Visibility.Collapsed;
+            UsageView.Visibility = view == GuardView.Usage ? Visibility.Visible : Visibility.Collapsed;
             PluginsView.Visibility = view == GuardView.Plugins ? Visibility.Visible : Visibility.Collapsed;
             UnifiedView.Visibility = view == GuardView.Unified ? Visibility.Visible : Visibility.Collapsed;
             CredentialsView.Visibility = view == GuardView.Credentials ? Visibility.Visible : Visibility.Collapsed;
@@ -91,9 +89,9 @@ public partial class MainWindow : Window
             Border target = view switch
             {
                 GuardView.Status => NavStatus,
-                GuardView.Logs => NavLogs,
                 GuardView.Snapshots => NavSnapshots,
                 GuardView.Trends => NavTrends,
+                GuardView.Usage => NavUsage,
                 GuardView.Plugins => NavPlugins,
                 GuardView.Unified => NavUnified,
                 GuardView.Credentials => NavCredentials,
@@ -101,7 +99,7 @@ public partial class MainWindow : Window
                 _ => NavSettings
             };
 
-            foreach (var nav in new[] { NavStatus, NavLogs, NavSnapshots, NavTrends, NavPlugins, NavUnified, NavCredentials, NavSettings, NavAbout })
+            foreach (var nav in new[] { NavStatus, NavSnapshots, NavTrends, NavUsage, NavPlugins, NavUnified, NavCredentials, NavSettings, NavAbout })
             {
                 if (nav == null) continue;
                 nav.Background = ReferenceEquals(nav, target)
@@ -110,24 +108,16 @@ public partial class MainWindow : Window
             }
             _currentNavBorder = target;
 
-            if (!_viewInited)
-            {
-                _viewInited = true;
-                Logger.LogFilesChanged += RefreshLogFilePicker;
-            }
-
             switch (view)
             {
-                case GuardView.Logs:
-                    RefreshLogFilePicker();
-                    RefreshLogBox();
-                    RefreshLogPreview();
-                    break;
                 case GuardView.Snapshots:
                     RefreshSnapshots();
                     break;
                 case GuardView.Trends:
                     _ = RefreshTrendsAsync();      // 惰性抓取：只有真的切到这一屏才联网（见 MainWindow.Trends.cs）
+                    break;
+                case GuardView.Usage:
+                    _ = RefreshUsageAsync(forceRefresh: false);
                     break;
                 case GuardView.Plugins:
                     _ = RefreshPluginsAsync();
@@ -164,9 +154,9 @@ public partial class MainWindow : Window
             UIElement shown = view switch
             {
                 GuardView.Status => StatusView,
-                GuardView.Logs => LogsView,
                 GuardView.Snapshots => SnapshotsView,
                 GuardView.Trends => TrendsView,
+                GuardView.Usage => UsageView,
                 GuardView.Plugins => PluginsView,
                 GuardView.Unified => UnifiedView,
                 GuardView.Credentials => CredentialsView,
@@ -185,240 +175,28 @@ public partial class MainWindow : Window
         ShowView(GuardView.Credentials);
     }
 
-    // ═══ 日志视图 ═══
-    private const string LiveLogItem = "● 本次会话（实时）";
-    /// <summary>下拉项显示文案 -> 真实文件路径（下拉中带前缀，取文件时需还原为原始文件名）。</summary>
-    private readonly Dictionary<string, string> _logPickMap = new();
-
-    private void RefreshLogFilePicker()
-    {
-        try
-        {
-            var items = new List<string> { LiveLogItem };
-            _logPickMap.Clear();
-            _logPickMap[LiveLogItem] = "";
-
-            // 根据筛选目标获取日志文件列表
-            var errorLogs = Logger.ListLogFiles(_logFilterTarget);
-            
-            foreach (var f in errorLogs)
-            {
-                string name = Path.GetFileName(f) ?? "";
-                
-                // 在"全部"模式下，为文件名添加目标标签
-                if (_logFilterTarget == null)
-                {
-                    if (f.Contains("logs\\desktop\\") || f.Contains("logs/desktop/"))
-                        name = "[桌面] " + name;
-                    else if (f.Contains("logs\\web\\") || f.Contains("logs/web/"))
-                        name = "[Web] " + name;
-                }
-                
-                items.Add(name);
-                _logPickMap[name] = f;
-            }
-
-            LogFilePicker.ItemsSource = items;
-            if (LogFilePicker.SelectedIndex < 0) LogFilePicker.SelectedIndex = 0; // 默认「本次会话」
-        }
-        catch (Exception ex) { Logger.LogError("RefreshLogFilePicker", ex); }
-    }
-
-    /// <summary>设置日志筛选目标并刷新列表。</summary>
-    private void SetLogFilter(GuardTarget? target)
-    {
-        try
-        {
-            _logFilterTarget = target;
-            UpdateLogFilterUI();
-            RefreshLogFilePicker();
-            RefreshLogBox();
-        }
-        catch (Exception ex) { Logger.LogError("SetLogFilter", ex); }
-    }
-
-    /// <summary>
-    /// 日志页筛选标签的两种底色：选中=实心品牌蓝，未选中=同色淡底。
-    ///
-    /// 2026-10-04 用户连着两轮说"这俩按钮还是发黑"：第一轮改的是下面那行工具条（「打开目录」「导出诊断」），
-    /// 用户截图里真正黑着的是**这一行**的「桌面版」「Web引擎」—— 它们原为实心 `#48484A`，
-    /// 日间被映射成 `#8A8A8F`（实测 (138,138,143)），一块发黑的中灰。
-    /// 而且这里每切一次筛选就把三颗统一重置成那颗深灰（下面那行注释掉的旧写法），
-    /// 所以**只改 XAML 会被盖回去**，必须连这行代码一起改 —— 这正是第一轮改错了地方的原因。
-    ///
-    /// 淡底用同一个品牌蓝 `#007AFF` 配 25% 不透明度：夜间叠在深色卡片上约 #1B3352，
-    /// 日间叠在柔白卡片上约 #A0BFE5，两套主题都是"淡蓝"而非"黑灰"。
-    /// 选中态用实心 —— 实心与淡底的差别足以表达当前选中项，不必再靠深浅两档蓝去区分。
-    /// 这两个色刻意**不进 ThemeManager 映射表**：半透明叠在两套主题各自的卡片底上自然成立，
-    /// 而映射表只处理"两个不透明色互转"，塞进去反而会破坏"键值不相交"的不变量。
-    /// </summary>
-    private static readonly Color LogFilterIdleFill = Colors.Transparent;
-    private static readonly Color LogFilterActiveFill = Color.FromRgb(0x00, 0x7A, 0xFF);
-    private static readonly Color LogFilterIdleText = Color.FromRgb(0x8E, 0x8E, 0x93);
-
-    /// <summary>更新筛选按钮的视觉状态（2.4.0 分段胶囊：选中 #007AFF 白字粗体，未选透明底 #8E8E93 常体）。</summary>
-    private void UpdateLogFilterUI()
-    {
-        try
-        {
-            var idleText = ThemeManager.ForCurrentTheme(LogFilterIdleText);
-            foreach (var b in new[] { LogFilterAll, LogFilterDesktop, LogFilterWeb })
-            {
-                b.Background = new SolidColorBrush(LogFilterIdleFill);
-                if (b.Child is TextBlock tb)
-                {
-                    tb.Foreground = new SolidColorBrush(idleText);
-                    tb.FontWeight = FontWeights.Normal;
-                }
-            }
-
-            var activeBtn = _logFilterTarget switch
-            {
-                null => LogFilterAll,
-                GuardTarget.Desktop => LogFilterDesktop,
-                GuardTarget.Web => LogFilterWeb,
-                _ => LogFilterAll
-            };
-            activeBtn.Background = new SolidColorBrush(LogFilterActiveFill);
-            if (activeBtn.Child is TextBlock activeTb)
-            {
-                activeTb.Foreground = Brushes.White;
-                activeTb.FontWeight = FontWeights.SemiBold;
-            }
-        }
-        catch (Exception ex) { Logger.LogError("UpdateLogFilterUI", ex); }
-    }
-
-    private void LogFilterAll_Click(object sender, MouseButtonEventArgs e)
-    {
-        SetLogFilter(null);
-    }
-
-    private void LogFilterDesktop_Click(object sender, MouseButtonEventArgs e)
-    {
-        SetLogFilter(GuardTarget.Desktop);
-    }
-
-    private void LogFilterWeb_Click(object sender, MouseButtonEventArgs e)
-    {
-        SetLogFilter(GuardTarget.Web);
-    }
-
-    /// <summary>将一条 DSH 输出追加到实时日志面板（线程安全）。</summary>
+    // ═══ 后台实时输出与诊断导出（原独立的「日志」页面已精简移除，导出/打开目录移至「设置 → 路径」） ═══
+    /// <summary>将一条 DSH 输出追加到状态页实时输出缓冲（线程安全）。</summary>
     private void AppendLiveLog(string line)
     {
         try
         {
             if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => AppendLiveLog(line))); return; }
             _logLines.Add(line);
-            if (LogBox == null) return; // XAML 尚未初始化（极早期输出）
             if (_logLines.Count > MaxLogLines) _logLines.RemoveRange(0, _logLines.Count - MaxLogLines);
-            if (LogsView.Visibility == Visibility.Visible && LogFilePicker.SelectedIndex <= 0)
-                LogBox.Text = string.Join(Environment.NewLine, _logLines);
             RefreshLogPreview();
         }
         catch { }
     }
 
-    /// <summary>当前选中日志来源对应的文件路径（选「本次会话」时返回本次日志文件，可能为空）。</summary>
-    private string CurrentSelectedLogPath()
-    {
-        string? pick = LogFilePicker.SelectedItem as string;
-        if (string.IsNullOrEmpty(pick) || pick == LiveLogItem) return Logger.CurrentLogFile;
-        return Path.Combine(Logger.OpenLogFolderPath, pick);
-    }
-
-    private void RefreshLogBox()
+    private void SetSnapStatus(string text)
     {
         try
         {
-            string? pick = LogFilePicker.SelectedItem as string;
-            bool live = string.IsNullOrEmpty(pick) || pick == LiveLogItem;
-
-            if (live)
-            {
-                LogPathText.Text = "本次会话（内存实时输出）";
-                LogBox.Text = _logLines.Count == 0
-                    ? "（暂无输出。点右侧「一键启动引擎」后，DSH 的运行输出会实时显示在这里）"
-                    : string.Join(Environment.NewLine, _logLines);
-            }
-            else
-            {
-                string path = _logPickMap.TryGetValue(pick!, out var full) && full.Length > 0
-                    ? full
-                    : Path.Combine(Logger.OpenLogFolderPath, pick!);
-                LogPathText.Text = Path.GetFileName(path);
-                LogBox.Text = Logger.ReadLogFile(path);
-            }
-            LogBox.ScrollToEnd();
+            if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => SetSnapStatus(text))); return; }
+            if (SnapHintText != null) SnapHintText.Text = text;
         }
-        catch (Exception ex) { Logger.LogError("RefreshLogBox", ex); }
-    }
-
-    // ═══ 复制日志（一键把当前显示的日志内容复制到剪贴板；不再做分析） ═══
-    private void CopyLog_Click(object sender, MouseButtonEventArgs e) => CopyLogToClipboard();
-
-    /// <summary>把日志框里当前显示的内容复制到剪贴板（所见即所得）。</summary>
-    private void CopyLogToClipboard()
-    {
-        try
-        {
-            string text = LogBox?.Text ?? "";
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                ConsoleStatusText.Text = "没有可复制的内容";
-                return;
-            }
-
-            // 剪贴板偶发被其他程序占用，重试几次再报错
-            Exception? last = null;
-            for (int i = 0; i < 3; i++)
-            {
-                try
-                {
-                    Clipboard.SetText(text);
-                    last = null;
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    last = ex;
-                    System.Threading.Thread.Sleep(120);
-                }
-            }
-
-            if (last != null)
-            {
-                Logger.LogError("CopyLog", last);
-                ConsoleStatusText.Text = "复制失败（剪贴板被其他程序占用，稍后再试）";
-                return;
-            }
-
-            int lines = text.Count(c => c == '\n') + 1;
-            double kb = text.Length / 1024.0;
-            ConsoleStatusText.Text = $"已复制 {lines} 行（{kb:0.#} KB）到剪贴板";
-            AddEvent($"已复制日志内容（{lines} 行）");
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError("CopyLogToClipboard", ex);
-            ConsoleStatusText.Text = "复制失败（剪贴板暂时不可用，稍后再试）";
-        }
-    }
-
-    /// <summary>自检用：往日志框里放一段文本 / 触发一次复制。</summary>
-    internal void SetLogBoxForTest(string text)
-    {
-        if (LogBox != null) LogBox.Text = text;
-    }
-
-    internal void CopyLogForTest() => CopyLogToClipboard();
-
-    private void RefreshLog_Click(object sender, MouseButtonEventArgs e)
-    {
-        RefreshLogFilePicker();
-        RefreshLogBox();
-        ConsoleStatusText.Text = "日志已刷新: " + Logger.CurrentLogFile;
+        catch { }
     }
 
     /// <summary>
@@ -511,14 +289,13 @@ public partial class MainWindow : Window
 
             long size = 0;
             try { size = new FileInfo(zip).Length; } catch { }
-            ConsoleStatusText.Text = "诊断已输出：" + zip;
             AddEvent("诊断已输出（" + GuardPaths.HumanSize(size) + "）");
             Logger.ShowInfo("导出诊断", "诊断已输出：\n\n" + zip);
         }
         catch (Exception ex)
         {
             Logger.LogError("ExportDiagnostics_Click", ex);
-            ConsoleStatusText.Text = "导出诊断没能完成，可稍后再试（详细原因已记入日志）。";
+            AddEvent("导出诊断没能完成，请到「设置 → 路径」打开日志目录查看", EventKind.Warn);
         }
     }
 
@@ -536,21 +313,15 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Logger.NoteDiagnosis("打开日志目录失败：" + ex.Message);
-            ConsoleStatusText.Text = "日志目录没能打开，稍后再点一次。";
+            AddEvent("日志目录没能打开，请稍后再试", EventKind.Warn);
         }
-    }
-
-    private void LogFilePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_viewInited) return;
-        RefreshLogBox();
     }
 
     // ═══ 快照面板（本程序原生，不依赖插件） ═══
     private void RefreshSnapshots_Click(object sender, MouseButtonEventArgs e)
     {
         RefreshSnapshots();
-        ConsoleStatusText.Text = $"已读取快照: {_snapshots.Count} 个";
+        SetSnapStatus($"已读取快照: {_snapshots.Count} 个");
     }
 
     /// <summary>删除一份快照。</summary>
@@ -569,13 +340,13 @@ public partial class MainWindow : Window
             if (SnapshotManager.Delete(snap))
             {
                 AddEvent($"已删除快照（{snap.LocalTime}）", EventKind.Update);
-                ConsoleStatusText.Text = "已删除快照: " + snap.LocalTime;
+                SetSnapStatus("已删除快照: " + snap.LocalTime);
                 _selectedSnapshot = null;
                 RefreshSnapshots();
             }
             else
             {
-                GuardDialog.Show("删除失败，可以到「日志」页看看原因。", "删除快照",
+                GuardDialog.Show("删除失败，可在「设置 → 路径」打开日志目录看看原因。", "删除快照",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -598,7 +369,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Logger.NoteDiagnosis("打开快照文件夹失败：" + ex.Message);
-            GuardDialog.Show("快照文件夹没能打开，可稍后再试；" + LogPromise("详细原因已记入日志，可在「日志」页查看。"), "快照目录",
+            GuardDialog.Show("快照文件夹没能打开，可稍后再试；" + LogPromise("详细原因已记入日志，可在「设置 → 路径」打开日志目录查看。"), "快照目录",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -768,7 +539,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Logger.LogError("RefreshSnapshots", ex);
-            ConsoleStatusText.Text = "快照列表没能读出来，点「刷新」重试（详细原因已记入日志）。";
+            SetSnapStatus("快照列表没能读出来，点「刷新」重试（可在「设置 → 路径」打开日志目录查看）。");
         }
     }
 
@@ -1418,7 +1189,7 @@ public partial class MainWindow : Window
                     "手动快照已满", MessageBoxButton.YesNo, MessageBoxImage.Warning);
                 if (ask != MessageBoxResult.Yes)
                 {
-                    ConsoleStatusText.Text = "已取消保存（手动快照已达上限）";
+                    SetSnapStatus("已取消保存（手动快照已达上限）");
                     return;
                 }
                 int deleted = SnapshotManager.TrimManualToMakeRoom();
@@ -1430,13 +1201,13 @@ public partial class MainWindow : Window
             var snap = SnapshotManager.Create(SnapshotManager.KindManual, "手动保存", _ctx.Target);
             if (snap == null)
             {
-                GuardDialog.Show("快照保存失败，可以到「日志」页查看原因。", "保存当前快照",
+                GuardDialog.Show("快照保存失败，可在「设置 → 路径」打开日志目录查看原因。", "保存当前快照",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             AddEvent($"已保存快照（{snap.LocalTime}，{snap.RestorableCount} 个文件）", EventKind.Update);
-            ConsoleStatusText.Text = $"已保存快照: {snap.LocalTime}";
+            SetSnapStatus($"已保存快照: {snap.LocalTime}");
             RefreshSnapshots();
             var fresh = _snapshots.FirstOrDefault(s => s.Id == snap.Id);
             if (fresh != null) SelectSnapshot(fresh);
@@ -1444,7 +1215,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Logger.LogError("SaveSnapshotNow", ex);
-            GuardDialog.Show("快照没能保存，可稍后再存一次；" + LogPromise("详细原因已记入日志，可在「日志」页查看。"), "保存当前快照",
+            GuardDialog.Show("快照没能保存，可稍后再存一次；" + LogPromise("详细原因已记入日志，可在「设置 → 路径」打开日志目录查看。"), "保存当前快照",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -1748,7 +1519,7 @@ public partial class MainWindow : Window
     private void DoRestore(List<string> names, string what, string versionTarget = "", bool restorePlugins = false)
     {
         var snap = _selectedSnapshot;
-        if (snap == null) { ConsoleStatusText.Text = "请先选择快照"; return; }
+        if (snap == null) { SetSnapStatus("请先选择快照"); return; }
 
         bool restoreVersion = versionTarget.Length > 0;
 
@@ -1890,7 +1661,7 @@ public partial class MainWindow : Window
                 if (_isRunning || NetworkHelper.IsPortListening(_port))
                 {
                     progress?.SetStep(RollbackStepText(RollbackStep.StoppingEngine, pluginCount));
-                    ConsoleStatusText.Text = "正在停止引擎…";
+                    SetSnapStatus("正在停止引擎…");
                     try
                     {
                         await TerminateEngineAsync(interactive: false);
@@ -1904,7 +1675,7 @@ public partial class MainWindow : Window
                 }
                 progress?.SetStep(RollbackStepText(RollbackStep.Reinstalling, pluginCount));
                 progress?.SetCount("");     // 这一步是整棵依赖树一次装完，没有"第几个包"可报，就不显示虚假的进度数字
-                ConsoleStatusText.Text = "正在重装插件…";
+                SetSnapStatus("正在重装插件…");
                 // 安装中断后的自愈（复用与安装/更新同一入口）：回滚重装前先清「目录在、package.json 缺」的残留，
                 // 否则 pnpm 报「目录已存在」拒绝安装 -> 回滚显示已完成、包实际并未回来。逐包清，越界/失败如实入报告。
                 foreach (string bl in pluginBacklog)
@@ -2042,7 +1813,7 @@ public partial class MainWindow : Window
             // 之后还有刷新插件列表这类收尾动作，那时主窗已经恢复可用（关窗时还原）。
             CloseRollbackProgress();
 
-            ConsoleStatusText.Text = summaryText;
+            SetSnapStatus(summaryText);
             // 事件里也把插件这一步的实际结果带上：否则"界面显示回滚成功、实际包没退"仍会从事件栏漏掉
             AddEvent($"已从快照{(restoreVersion || restorePlugins ? "完整" : "")}回滚（{snap.LocalTime} [{snap.KindLabel}]）：{summaryText}"
                      + (pluginNote.Length > 0 ? $"；{pluginNote}" : ""),
@@ -2060,7 +1831,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Logger.LogError("DoRestoreAsync", ex);
-            ConsoleStatusText.Text = "回滚没能完成，可重试一次（" + LogPromise("详细原因已记入日志，可在「日志」页查看。") + "）";
+            SetSnapStatus("回滚没能完成，可重试一次（" + LogPromise("详细原因已记入日志，可在「设置 → 路径」打开日志目录查看。") + "）");
         }
         finally
         {

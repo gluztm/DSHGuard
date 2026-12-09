@@ -16,6 +16,8 @@ public static partial class SelfTest
         const string rawUrl = "https://raw.githubusercontent.com/gluztm/DSHGuard/main/README.md";
 
         var now = DateTime.UtcNow;
+        GitHubRoute.ConfigureCustomMirror("");
+        GitHubRoute.ClearMirrorHealth();
 
         // ── ① TTL 与查询口径 ──
         check("GitApiCache 直连负缓存 · 时长 10 分钟（短到恢复后很快回来，长到省掉一整轮死连接）",
@@ -28,15 +30,15 @@ public static partial class SelfTest
         // ── ② Auto 档：负缓存期内直连档被拿掉，镜像还在 ──
         var autoApi = GitHubRoute.Routes(apiUrl, GitHubRoute.Mode.Auto);
         var autoApiSkip = GitApiCache.RoutesSkippingDeadDirect(autoApi, apiUrl, true);
-        check("GitApiCache 直连负缓存 · Auto 档 api：直连档拿掉后只剩镜像（不再先付一次注定失败的连接）",
-            autoApi.Count == 2 && autoApi[0] == apiUrl && autoApiSkip.Count == 1 &&
-            GitHubRoute.IsMirrored(autoApiSkip[0]),
-            $"原 {autoApi.Count} 条 → 剩 {autoApiSkip.Count} 条，首条是镜像");
+        check("GitApiCache 直连负缓存 · Auto 档 api：直连档拿掉后只剩 3 条活跃镜像（不再先付一次注定失败的连接）",
+            autoApi.Count == 4 && autoApi[0] == apiUrl && autoApiSkip.Count == 3 &&
+            autoApiSkip.All(GitHubRoute.IsMirrored),
+            $"原 {autoApi.Count} 条 → 剩 {autoApiSkip.Count} 条，全为镜像");
 
         var autoRaw = GitHubRoute.Routes(rawUrl, GitHubRoute.Mode.Auto);
         var autoRawSkip = GitApiCache.RoutesSkippingDeadDirect(autoRaw, rawUrl, true);
-        check("GitApiCache 直连负缓存 · Auto 档 raw（三前缀）：只拿掉直连那一条，三个镜像顺序原样",
-            autoRaw.Count == 4 && autoRawSkip.Count == 3 &&
+        check("GitApiCache 直连负缓存 · Auto 档 raw（4 前缀）：只拿掉直连那一条，四个镜像顺序原样",
+            autoRaw.Count == 5 && autoRawSkip.Count == 4 &&
             autoRawSkip.SequenceEqual(autoRaw.Skip(1)),
             $"原 {autoRaw.Count} 条 → 剩 {autoRawSkip.Count} 条");
 
@@ -44,7 +46,7 @@ public static partial class SelfTest
         var mirrorApi = GitHubRoute.Routes(apiUrl, GitHubRoute.Mode.Mirror);
         var mirrorApiSkip = GitApiCache.RoutesSkippingDeadDirect(mirrorApi, apiUrl, true);
         check("GitApiCache 直连负缓存 · Mirror 档：负缓存只省「每次必付」的直连，表尾直连兜底一个不动",
-            mirrorApi.Count == 2 && mirrorApiSkip.Count == 2 && mirrorApiSkip.SequenceEqual(mirrorApi) &&
+            mirrorApi.Count == 4 && mirrorApiSkip.Count == 4 && mirrorApiSkip.SequenceEqual(mirrorApi) &&
             mirrorApiSkip[^1] == apiUrl,
             $"原 {mirrorApi.Count} 条 → 仍 {mirrorApiSkip.Count} 条，末条直连还在");
 
@@ -60,5 +62,16 @@ public static partial class SelfTest
         check("GitApiCache 直连负缓存 · 空表进空表出（不抛不补）",
             GitApiCache.RoutesSkippingDeadDirect(new List<string>(), apiUrl, true).Count == 0,
             "0 条");
+
+        // ── ⑤ 伪 200 错误页拦截（LooksLikeExpectedPayload）──
+        check("GitApiCache 响应载荷识别 · 拒绝 API/.json 伪 200 HTML/空串，放行有效 JSON 与普通文本",
+            !GitApiCache.LooksLikeExpectedPayload(null, apiUrl) &&
+            !GitApiCache.LooksLikeExpectedPayload("   ", apiUrl) &&
+            !GitApiCache.LooksLikeExpectedPayload("<!DOCTYPE html><html>502</html>", apiUrl) &&
+            !GitApiCache.LooksLikeExpectedPayload("<html>rate limit</html>", "https://example.com/catalog.json") &&
+            GitApiCache.LooksLikeExpectedPayload("{\"tag_name\":\"2.4.3\"}", apiUrl) &&
+            GitApiCache.LooksLikeExpectedPayload("[1,2,3]", "https://example.com/catalog.json") &&
+            GitApiCache.LooksLikeExpectedPayload("# README", rawUrl),
+            "空/HTML 拦截通过，JSON/Markdown 放行");
     }
 }

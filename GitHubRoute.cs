@@ -1,5 +1,10 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace DSHGuard;
 
@@ -75,26 +80,45 @@ internal static class GitHubRoute
         Page,
     }
 
-    /// <summary>唯一前缀常量。**只有这三个经过实测**，别凭"听说过"往里加（见类注释末段）。</summary>
+    /// <summary>
+    /// 经过实测验证的多节点活跃镜像前缀（2026-12-04 复测全通，已移除失效的 ghfast.top / ghproxy.net）。
+    /// </summary>
     internal const string PrefixGhProxy = "https://gh-proxy.com";
-    internal const string PrefixGhFast = "https://ghfast.top";
-    internal const string PrefixGhProxyNet = "https://ghproxy.net";
+    internal const string PrefixGhProxyOrg = "https://gh-proxy.org";
+    internal const string PrefixGhProxyCdn = "https://cdn.gh-proxy.com";
+    internal const string PrefixGhProxyHk = "https://hk.gh-proxy.com";
+    internal const string PrefixGhProxyEdge = "https://edgeone.gh-proxy.com";
+
+    /// <summary>单个镜像失败后的临时冷却时长（5 分钟后自动恢复尝试）。</summary>
+    internal static readonly TimeSpan MirrorFailTtl = TimeSpan.FromMinutes(5);
+
+    private static readonly ConcurrentDictionary<string, DateTime> _mirrorDeadUntil = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>用户配置的自定义 GitHub 加速前缀（已归一化；空串表示未配置）。</summary>
+    public static string CustomMirror { get; private set; } = "";
+
+    internal sealed record ProbeResult(string Name, string Prefix, bool Ok, int LatencyMs, string Detail);
 
     /// <summary>
-    /// 某一路上可用的前缀，按实测可用性与速度排序（纯函数，自检可逐格断言）。
-    /// <para>
-    /// ⚠ 顺序即"先试谁"：api 只有一条；raw/asset 按 gh-proxy（1.2 s）→ ghfast（3.1 s）→ ghproxy.net（10.5 s）。
-    /// 把慢的排前面等于让每个用户先等十秒。
-    /// </para>
+    /// 某一路上可用的前缀，按实测可用性与速度排序（纯函数 + 可选自定义前置）。
     /// </summary>
-    internal static string[] PrefixesFor(Cap cap) => cap switch
+    internal static string[] PrefixesFor(Cap cap)
     {
-        Cap.Api => new[] { PrefixGhProxy },
-        Cap.Raw => new[] { PrefixGhProxy, PrefixGhFast, PrefixGhProxyNet },
-        Cap.Asset => new[] { PrefixGhProxy, PrefixGhFast, PrefixGhProxyNet },
-        Cap.Page => new[] { PrefixGhProxy },
-        _ => Array.Empty<string>(),
-    };
+        string[] builtIn = cap switch
+        {
+            Cap.Api => new[] { PrefixGhProxy, PrefixGhProxyOrg, PrefixGhProxyCdn },
+            Cap.Raw => new[] { PrefixGhProxy, PrefixGhProxyOrg, PrefixGhProxyCdn, PrefixGhProxyHk },
+            Cap.Asset => new[] { PrefixGhProxy, PrefixGhProxyOrg, PrefixGhProxyCdn, PrefixGhProxyHk, PrefixGhProxyEdge },
+            Cap.Page => new[] { PrefixGhProxy, PrefixGhProxyOrg },
+            _ => Array.Empty<string>(),
+        };
+        if (string.IsNullOrEmpty(CustomMirror)) return builtIn;
+        var merged = new List<string>(builtIn.Length + 1) { CustomMirror };
+        foreach (string p in builtIn)
+            if (!string.Equals(p, CustomMirror, StringComparison.OrdinalIgnoreCase))
+                merged.Add(p);
+        return merged.ToArray();
+    }
 
     /// <summary>全部前缀（并集，按首次出现顺序）。自检与既有 GuardSetupMirrorPrefixes 用它。</summary>
     internal static string[] AllPrefixes()
@@ -117,11 +141,43 @@ internal static class GitHubRoute
     /// </summary>
     public static Mode Current { get; private set; } = Mode.Auto;
 
-    /// <summary>按设置里的值切换策略（空值 / 认不出的值 = <see cref="Mode.Auto"/>）。</summary>
-    public static void Configure(string? setting) => Current = FromSetting(setting);
+    /// <summary>按设置里的值切换策略与自定义镜像前缀（空值 / 认不出的策略 = <see cref="Mode.Auto"/>）。</summary>
+    public static void Configure(string? setting, string? customMirror = null)
+    {
+        Current = FromSetting(setting);
+        if (customMirror != null) CustomMirror = NormalizeCustomMirrorPrefix(customMirror);
+    }
 
     /// <summary>按策略值切换（设置页点一下就调它）。</summary>
     public static void Configure(Mode mode) => Current = mode;
+
+    /// <summary>仅更新自定义镜像前缀。</summary>
+    internal static void ConfigureCustomMirror(string? customMirror)
+        => CustomMirror = NormalizeCustomMirrorPrefix(customMirror);
+
+    /// <summary>
+    /// 校验并归一化用户输入的自定义加速前缀（纯函数，拒绝非 https / 本机 / 内网 / 带查询串）。
+    /// </summary>
+    internal static string NormalizeCustomMirrorPrefix(string? raw)
+    {
+        string s = (raw ?? "").Trim().TrimEnd('/');
+        if (s.Length == 0 || s.Length > 200) return "";
+        if (s.Contains('?') || s.Contains('#') || s.Contains(' ') || s.Contains('@')) return "";
+        if (!Uri.TryCreate(s, UriKind.Absolute, out var uri)) return "";
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) return "";
+        string host = uri.Host;
+        if (string.IsNullOrWhiteSpace(host) || host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+            return "";
+        if (System.Net.IPAddress.TryParse(host, out var ip))
+        {
+            if (System.Net.IPAddress.IsLoopback(ip)) return "";
+            byte[] b = ip.GetAddressBytes();
+            if (b.Length == 4 && (b[0] == 10 || b[0] == 127 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)
+                || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254)))
+                return "";
+        }
+        return s;
+    }
 
     /// <summary>设置值 → 策略（认不出的一律按 Auto：默认值必须倒向"能用"那一侧）。</summary>
     internal static Mode FromSetting(string? raw) => (raw ?? "").Trim().ToLowerInvariant() switch
@@ -273,6 +329,187 @@ internal static class GitHubRoute
         foreach (string prefix in AllPrefixes())
             if (r.StartsWith(prefix.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase)) return true;
         return false;
+    }
+
+    /// <summary>从实际请求 URL 中提取命中的镜像前缀（未命中返回空串）。</summary>
+    internal static string MirrorPrefixOf(string? routeUrl)
+    {
+        string r = (routeUrl ?? "").Trim();
+        if (r.Length == 0) return "";
+        string best = "";
+        foreach (string prefix in AllPrefixes())
+        {
+            string p = prefix.TrimEnd('/');
+            if (p.Length > best.Length && r.StartsWith(p + "/", StringComparison.OrdinalIgnoreCase))
+                best = p;
+        }
+        return best;
+    }
+
+    internal static void MarkMirrorFailed(string? routeUrl, DateTime? now = null)
+    {
+        string p = MirrorPrefixOf(routeUrl);
+        if (p.Length == 0)
+        {
+            string trimmed = (routeUrl ?? "").Trim().TrimEnd('/');
+            if (Array.Exists(AllPrefixes(), a => string.Equals(a.TrimEnd('/'), trimmed, StringComparison.OrdinalIgnoreCase)))
+                p = trimmed;
+        }
+        if (p.Length > 0) _mirrorDeadUntil[p] = (now ?? DateTime.UtcNow) + MirrorFailTtl;
+    }
+
+    internal static void MarkMirrorOk(string? routeUrl)
+    {
+        string p = MirrorPrefixOf(routeUrl);
+        if (p.Length == 0)
+        {
+            string trimmed = (routeUrl ?? "").Trim().TrimEnd('/');
+            if (Array.Exists(AllPrefixes(), a => string.Equals(a.TrimEnd('/'), trimmed, StringComparison.OrdinalIgnoreCase)))
+                p = trimmed;
+        }
+        if (p.Length > 0) _mirrorDeadUntil.TryRemove(p, out _);
+    }
+
+    internal static bool IsMirrorCoolingDown(string? routeUrl, DateTime? now = null)
+    {
+        string p = MirrorPrefixOf(routeUrl);
+        if (p.Length == 0)
+        {
+            string trimmed = (routeUrl ?? "").Trim().TrimEnd('/');
+            if (Array.Exists(AllPrefixes(), a => string.Equals(a.TrimEnd('/'), trimmed, StringComparison.OrdinalIgnoreCase)))
+                p = trimmed;
+        }
+        if (p.Length == 0) return false;
+        DateTime ts = now ?? DateTime.UtcNow;
+        if (_mirrorDeadUntil.TryGetValue(p, out var until))
+        {
+            if (until > ts) return true;
+            _mirrorDeadUntil.TryRemove(p, out _);
+        }
+        return false;
+    }
+
+    internal static void ClearMirrorHealth() => _mirrorDeadUntil.Clear();
+
+    /// <summary>
+    /// 按健康状态重排镜像顺序：直连原位置（队首或队尾）严格保持不变，未冷却的镜像排在冷却中镜像之前，绝不删空兜底。
+    /// </summary>
+    internal static List<string> OrderHealthyRoutes(IReadOnlyList<string> routes, string? directUrl, DateTime? now = null)
+    {
+        if (routes == null || routes.Count <= 1) return routes == null ? new List<string>() : new List<string>(routes);
+        string direct = (directUrl ?? "").Trim();
+        DateTime ts = now ?? DateTime.UtcNow;
+        bool directFirst = routes[0] == direct;
+        bool directLast = !directFirst && routes[^1] == direct;
+
+        var healthy = new List<string>(routes.Count);
+        var cooling = new List<string>(routes.Count);
+        foreach (string r in routes)
+        {
+            if (r == direct) continue;
+            if (IsMirrorCoolingDown(r, ts)) cooling.Add(r);
+            else healthy.Add(r);
+        }
+
+        var result = new List<string>(routes.Count);
+        if (directFirst) result.Add(direct);
+        result.AddRange(healthy);
+        result.AddRange(cooling);
+        if (directLast) result.Add(direct);
+        return result;
+    }
+
+    /// <summary>返回当前最健康的 git 加速镜像前缀（全部冷却时回退主镜像，绝不为空）。</summary>
+    internal static string BestGitMirrorPrefix(DateTime? now = null)
+    {
+        DateTime ts = now ?? DateTime.UtcNow;
+        string[] candidates = PrefixesFor(Cap.Asset);
+        foreach (string p in candidates)
+            if (!IsMirrorCoolingDown(p, ts)) return p;
+        return candidates.Length > 0 ? candidates[0] : PrefixGhProxy;
+    }
+
+    private static HttpClient? _probeHttp;
+    private static HttpClient ProbeHttp => _probeHttp ??= CreateProbeClient();
+
+    private static HttpClient CreateProbeClient()
+    {
+        var c = new HttpClient { Timeout = TimeSpan.FromMilliseconds(4500) };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("DSHGuard-RouteProbe/1.0");
+        c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return c;
+    }
+
+    /// <summary>
+    /// 并发实测直连与当前活跃镜像池（严格校验 JSON tag_name，拦住伪 200 HTML 污染），同步刷新冷却状态。
+    /// </summary>
+    internal static async Task<List<ProbeResult>> ProbeRoutesAsync(CancellationToken ct = default)
+    {
+        string testApi = $"https://api.github.com/repos/{GuardVersion.RepoOwner}/{GuardVersion.RepoName}/releases/latest";
+        var candidates = new List<(string Name, string Prefix, string Url)>
+        {
+            ("GitHub 直连", "", testApi)
+        };
+        foreach (string prefix in PrefixesFor(Cap.Asset))
+        {
+            string host;
+            try { host = new Uri(prefix).Host; } catch { host = prefix; }
+            candidates.Add((host, prefix, prefix.TrimEnd('/') + "/" + testApi));
+        }
+
+        var tasks = new Task<ProbeResult>[candidates.Count];
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            var item = candidates[i];
+            tasks[i] = Task.Run(async () =>
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                try
+                {
+                    using var resp = await ProbeHttp.GetAsync(item.Url, ct);
+                    string body = await resp.Content.ReadAsStringAsync(ct);
+                    int ms = (int)Math.Max(1, sw.ElapsedMilliseconds);
+                    if (!resp.IsSuccessStatusCode)
+                    {
+                        if (item.Prefix.Length > 0) MarkMirrorFailed(item.Prefix);
+                        return new ProbeResult(item.Name, item.Prefix, false, ms, $"HTTP {(int)resp.StatusCode}");
+                    }
+                    bool validJson = false;
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(body);
+                        validJson = doc.RootElement.ValueKind == JsonValueKind.Object
+                            && doc.RootElement.TryGetProperty("tag_name", out var tn)
+                            && tn.ValueKind == JsonValueKind.String
+                            && !string.IsNullOrWhiteSpace(tn.GetString());
+                    }
+                    catch { validJson = false; }
+
+                    if (!validJson)
+                    {
+                        if (item.Prefix.Length > 0) MarkMirrorFailed(item.Prefix);
+                        return new ProbeResult(item.Name, item.Prefix, false, ms, "返回非有效发行版 JSON（疑为代理拦截页）");
+                    }
+
+                    if (item.Prefix.Length > 0) MarkMirrorOk(item.Prefix);
+                    return new ProbeResult(item.Name, item.Prefix, true, ms, "可用");
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    return new ProbeResult(item.Name, item.Prefix, false, (int)sw.ElapsedMilliseconds, "已取消");
+                }
+                catch (Exception ex)
+                {
+                    int ms = (int)Math.Max(1, sw.ElapsedMilliseconds);
+                    if (item.Prefix.Length > 0) MarkMirrorFailed(item.Prefix);
+                    string reason = ex is TaskCanceledException ? "超时" : ex.GetType().Name;
+                    return new ProbeResult(item.Name, item.Prefix, false, ms, reason);
+                }
+            }, ct);
+        }
+
+        var results = await Task.WhenAll(tasks);
+        return new List<ProbeResult>(results);
     }
 
     // ══════════════ 子进程：让 git 的 github 地址改走镜像 ══════════════

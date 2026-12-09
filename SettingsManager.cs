@@ -51,6 +51,8 @@ public class AppSettings
     /// auto 档的直连仍在第一位，代价只是一次不生效的尝试（<see cref="GitHubRoute"/> 类注释有实测表）。
     /// </summary>
     public string GitHubMode { get; set; } = "auto";
+    /// <summary>自定义 GitHub 加速前缀（留空 = 使用内置多节点容灾镜像池）。</summary>
+    public string GitHubCustomMirror { get; set; } = "";
 }
 
 public class SettingsManager
@@ -113,6 +115,9 @@ public class SettingsManager
     /// 因为认不出的值不可能是用户有意关掉功能的结果（关掉是显式写 "off"）。
     /// </summary>
     public string GitHubMode { get; set; } = "auto";
+
+    /// <summary>自定义 GitHub 加速前缀（已校验并归一化；空串表示使用内置镜像池）。</summary>
+    public string GitHubCustomMirror { get; set; } = "";
 
     /// <summary>
     /// 当前生效的 GitHub 访问策略（由 <see cref="GitHubMode"/> 归一而来）。
@@ -206,6 +211,7 @@ public class SettingsManager
                     LastTarget = TargetContext.ToSetting(TargetContext.FromSetting(settings.LastTarget));
                     // 2.3.1：GitHub 访问策略，归一后存回（认不出的值一律落 auto，见 GitHubMode 的注释）。
                     GitHubMode = GitHubRoute.ToSetting(GitHubRoute.FromSetting(settings.GitHubMode));
+                    GitHubCustomMirror = GitHubRoute.NormalizeCustomMirrorPrefix(settings.GitHubCustomMirror);
                     // 端口与主题同样必须归一：手改 settings.json 塞进来的越界值会一路传成 _port /
                     // 主题状态（IsPortListening(0)、ProcessManager.Start(0, …) 全是非法值）。
                     Port = NormalizePort(settings.Port);
@@ -311,6 +317,7 @@ public class SettingsManager
                 //   Save() 是"重新 new 一个对象再序列化"，漏掉的字段不报错、不警告，
                 //   只会永远不落盘 ⇒ 用户切了策略、重启后又回到 auto（本项目已在 Desktop 两项上栽过一次）。
                 GitHubMode = GitHubMode,
+                GitHubCustomMirror = GitHubCustomMirror,
                 Port = Port,
                 Theme = Theme
             };

@@ -13,6 +13,22 @@ public partial class App : Application
     /// <summary>本进程是否真的持有单实例锁（第二个实例不持有）。</summary>
     private bool _ownsMutex;
 
+    internal const string ShowWindowEventName = "DSHGuard-ShowWindowEvent";
+    private EventWaitHandle? _showWindowEvent;
+    private RegisteredWaitHandle? _showWindowWaitReg;
+
+    private static void SignalExistingInstanceShow()
+    {
+        try
+        {
+            if (EventWaitHandle.TryOpenExisting(ShowWindowEventName, out var ev))
+            {
+                using (ev) ev.Set();
+            }
+        }
+        catch { }
+    }
+
     /// <summary>
     /// 自检夹具「活体孤儿」检测器（2026-11-05 P2）：上一轮自检被强杀 / 崩溃 ⇒ 没走到 OnExit，
     /// 它的 <c>dshguard-selftest-data-&lt;pid&gt;</c> / <c>-defaults-&lt;pid&gt;</c> 会永久躺在 %TEMP。
@@ -286,6 +302,7 @@ public partial class App : Application
                 _ownsMutex = createdNew;
                 if (!createdNew)
                 {
+                    SignalExistingInstanceShow();
                     NativeMethods.FindAndActivateWindow();
                     Shutdown();
                     return;
@@ -480,6 +497,7 @@ public partial class App : Application
             if (!createdNew)
             {
                 Logger.Log("已有实例运行,激活已有窗口");
+                SignalExistingInstanceShow();
                 NativeMethods.FindAndActivateWindow();
                 Shutdown();
                 return;
@@ -488,6 +506,31 @@ public partial class App : Application
         catch (Exception ex)
         {
             Logger.LogError("Mutex创建失败", ex);
+        }
+
+        if (_ownsMutex)
+        {
+            try
+            {
+                _showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowEventName);
+                _showWindowWaitReg = ThreadPool.RegisterWaitForSingleObject(
+                    _showWindowEvent,
+                    (_, _) =>
+                    {
+                        try
+                        {
+                            Dispatcher.BeginInvoke(() => (MainWindow as DSHGuard.MainWindow)?.RestoreFromExternalActivation());
+                        }
+                        catch { }
+                    },
+                    null,
+                    Timeout.Infinite,
+                    executeOnlyOnce: false);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("ShowWindowEvent注册失败", ex);
+            }
         }
 
         Logger.Log("单实例检查通过,继续启动");
@@ -506,6 +549,8 @@ public partial class App : Application
         Logger.Close();
         // 自检收尾：句柄关掉之后才删得掉（见下面方法注释里的去留规则）
         CleanupSelfTestFixturesOnExit();
+        try { _showWindowWaitReg?.Unregister(null); } catch { }
+        try { _showWindowEvent?.Dispose(); } catch { }
         ReleaseSingleInstance(_mutex, _ownsMutex);
         base.OnExit(e);
     }

@@ -76,6 +76,7 @@ internal static class GitApiCache
         if (routes.Count < routeCountBefore)
             Logger.NoteDiagnosis($"托管站直连 {host} 刚连接失败（{DirectFailTtl.TotalMinutes:0} 分钟负缓存内），"
                                + "本次直接从镜像取同一份数据");
+        routes = GitHubRoute.OrderHealthyRoutes(routes, url, now);
         Exception? lastError = null;
 
         for (int i = 0; i < routes.Count; i++)
@@ -93,12 +94,11 @@ internal static class GitApiCache
             }
             catch (Exception ex) when (i + 1 < routes.Count)
             {
-                // 传输类失败（连不上 / 断流 / 超时）：还有下一条就换源，没有就把原因原样抛出。
-                // 2.3.2：直连档的连接失败按**主机**记负缓存——同主机的其余 URL（api 另一条查询、
-                //   翻页的下一页、别的仓库）直接从镜像开始，不再逐条重付一次死连接。镜像不记。
                 lastError = ex;
                 if (!viaMirror && host.Length > 0)
                     _directDeadUntil[host] = now + DirectFailTtl;
+                if (viaMirror)
+                    GitHubRoute.MarkMirrorFailed(routeUrl);
                 Logger.NoteDiagnosis($"托管站线路「{RouteLabelFor(routeUrl, viaMirror)}」未走通"
                                    + $"（{ex.GetType().Name}: {ex.Message}）");
                 continue;
@@ -109,6 +109,17 @@ internal static class GitApiCache
                 if (resp.IsSuccessStatusCode)
                 {
                     string body = await resp.Content.ReadAsStringAsync();
+                    if (!LooksLikeExpectedPayload(body, url))
+                    {
+                        if (viaMirror) GitHubRoute.MarkMirrorFailed(routeUrl);
+                        if (i + 1 < routes.Count)
+                        {
+                            Logger.NoteDiagnosis($"托管站线路「{RouteLabelFor(routeUrl, viaMirror)}」返回 HTTP 200 但响应非预期格式（疑为代理拦截页）⇒ 换下一条");
+                            lastError = new System.IO.InvalidDataException("托管站线路返回了非预期响应内容");
+                            continue;
+                        }
+                    }
+                    if (viaMirror) GitHubRoute.MarkMirrorOk(routeUrl);
                     Put(url, new Entry(now + OkTtl, body, null, ""));
                     return body;
                 }
@@ -138,7 +149,8 @@ internal static class GitApiCache
                     throw new HttpRequestException(msg, null, code);
                 }
 
-                // 不是限流的 403 / 5xx / 其它非 2xx：若是镜像这条路，换下一条再试（真实原因留在日志里）。
+                // 不是限流的 403 / 5xx / 其它非 2xx：若是镜像这条路，标记冷却并换下一条再试（真实原因留在日志里）。
+                if (viaMirror) GitHubRoute.MarkMirrorFailed(routeUrl);
                 if (viaMirror && i + 1 < routes.Count)
                 {
                     Logger.NoteDiagnosis($"托管站线路「{RouteLabelFor(routeUrl, true)}」返回 HTTP {(int)code}"
@@ -153,6 +165,32 @@ internal static class GitApiCache
         // 全部线路都没成：优先把最后一条的真实原因抛出（否则 404 会被下面的"没有线路"顶掉）。
         if (lastError != null) throw lastError;
         throw new HttpRequestException("没有可用的访问线路");
+    }
+
+    /// <summary>
+    /// 识别代理/镜像返回的伪 200 错误页：API 与 .json 请求必须是以 { 或 [ 开头的 JSON。
+    /// </summary>
+    internal static bool LooksLikeExpectedPayload(string? body, string? originalUrl)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return false;
+        string trimmed = body.TrimStart();
+        if (trimmed.Length == 0) return false;
+        string rawUrl = (originalUrl ?? "").Trim();
+        bool expectJson = false;
+        try
+        {
+            var u = new Uri(rawUrl);
+            if (string.Equals(u.Host, "api.github.com", StringComparison.OrdinalIgnoreCase)
+                || u.AbsolutePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                expectJson = true;
+        }
+        catch { }
+
+        if (expectJson)
+        {
+            if (trimmed[0] != '{' && trimmed[0] != '[') return false;
+        }
+        return true;
     }
 
     /// <summary>该主机当前是否处于直连负缓存期内（UTC 比较；主机解析不出一律 false）。</summary>

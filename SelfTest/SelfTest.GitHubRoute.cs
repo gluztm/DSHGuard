@@ -15,41 +15,51 @@ public static partial class SelfTest
 {
     internal static void RunGitHubRouteChecks(Action<string, bool, string> check, Action<string, string> skip)
     {
-        const string apiUrl = "https://api.github.com/repos/gluztm/DSHGuard/releases/latest";
-        const string rawUrl = "https://raw.githubusercontent.com/gluztm/DSHGuard/main/README.md";
-        const string assetUrl = "https://github.com/gluztm/DSHGuard/releases/download/2.3.0/DSHGuard-Setup-2.3.0.exe";
-        const string pageUrl = "https://github.com/gluztm/DSHGuard";
+        GitHubRoute.ConfigureCustomMirror("");
+        GitHubRoute.ClearMirrorHealth();
+        try
+        {
+            const string apiUrl = "https://api.github.com/repos/gluztm/DSHGuard/releases/latest";
+            const string rawUrl = "https://raw.githubusercontent.com/gluztm/DSHGuard/main/README.md";
+            const string assetUrl = "https://github.com/gluztm/DSHGuard/releases/download/2.3.0/DSHGuard-Setup-2.3.0.exe";
+            const string pageUrl = "https://github.com/gluztm/DSHGuard";
 
-        // ── ① 三档策略的线路顺序（这是本功能的行为契约：默认档不许把能直连的人变慢）──
-        var autoApi = GitHubRoute.Routes(apiUrl, GitHubRoute.Mode.Auto);
-        check("GitHub 访问线路 · 自动档：直连排第一，其后才是镜像（能直连的网络零代价；精确 2 条锁死注释契约）",
-            autoApi.Count == 2 && autoApi[0] == apiUrl && autoApi.Skip(1).All(GitHubRoute.IsMirrored),
-            $"{autoApi.Count} 条：[{string.Join(" / ", autoApi.Select(u => u.StartsWith("https://gh-") ? new Uri(u).Host : "直连"))}]");
+            // ── ① 三档策略的线路顺序（默认档直连排第一，随后多节点镜像顺延）──
+            var autoApi = GitHubRoute.Routes(apiUrl, GitHubRoute.Mode.Auto);
+            check("GitHub 访问线路 · 自动档：直连排第一，其后是多节点镜像（能直连的网络零代价）",
+                autoApi.Count == 4 && autoApi[0] == apiUrl && autoApi.Skip(1).All(GitHubRoute.IsMirrored),
+                $"{autoApi.Count} 条：[{string.Join(" / ", autoApi.Select(u => GitHubRoute.IsMirrored(u) ? new Uri(u).Host : "直连"))}]");
 
-        var mirrorApi = GitHubRoute.Routes(apiUrl, GitHubRoute.Mode.Mirror);
-        check("GitHub 访问线路 · 镜像档：镜像排前面，直连留作最后一档兜底（全挂也还能试一次）",
-            mirrorApi.Count == 2 && GitHubRoute.IsMirrored(mirrorApi[0]) && mirrorApi[^1] == apiUrl,
-            $"首条={GitHubRoute.IsMirrored(mirrorApi[0])} · 末条直连={mirrorApi[^1] == apiUrl} · 共 {mirrorApi.Count} 条");
+            var mirrorApi = GitHubRoute.Routes(apiUrl, GitHubRoute.Mode.Mirror);
+            check("GitHub 访问线路 · 镜像档：多节点镜像排前面，直连留作最后一档兜底（全挂也还能试一次）",
+                mirrorApi.Count == 4 && GitHubRoute.IsMirrored(mirrorApi[0]) && mirrorApi[^1] == apiUrl,
+                $"首条={GitHubRoute.IsMirrored(mirrorApi[0])} · 末条直连={mirrorApi[^1] == apiUrl} · 共 {mirrorApi.Count} 条");
 
-        var offApi = GitHubRoute.Routes(apiUrl, GitHubRoute.Mode.Off);
-        check("GitHub 访问线路 · 关闭档：只有直连一条，与 2.3.0 逐字一致",
-            offApi.Count == 1 && offApi[0] == apiUrl,
-            $"{offApi.Count} 条");
+            var offApi = GitHubRoute.Routes(apiUrl, GitHubRoute.Mode.Off);
+            check("GitHub 访问线路 · 关闭档：只有直连一条，与 2.3.0 逐字一致",
+                offApi.Count == 1 && offApi[0] == apiUrl,
+                $"{offApi.Count} 条");
 
-        // ── ② 能力分道（实测 ghfast / ghproxy.net 对 api 一律 403，所以 api 这一路只有一个前缀）──
-        check("GitHub 访问线路 · api 这一路只挂一个前缀（另外两个对 api.github.com 实测 403，多试一轮纯属白等）",
-            GitHubRoute.PrefixesFor(GitHubRoute.Cap.Api).Length == 1 &&
-            GitHubRoute.PrefixesFor(GitHubRoute.Cap.Api)[0] == GitHubRoute.PrefixGhProxy,
-            $"{GitHubRoute.PrefixesFor(GitHubRoute.Cap.Api).Length} 条");
-        check("GitHub 访问线路 · raw 与资产两路挂了三个前缀，且 gh-proxy 排第一（实测最快）",
-            GitHubRoute.PrefixesFor(GitHubRoute.Cap.Raw).Length == 3 &&
-            GitHubRoute.PrefixesFor(GitHubRoute.Cap.Raw)[0] == GitHubRoute.PrefixGhProxy &&
-            GitHubRoute.PrefixesFor(GitHubRoute.Cap.Asset).Length == 3 &&
-            GitHubRoute.PrefixesFor(GitHubRoute.Cap.Asset)[0] == GitHubRoute.PrefixGhProxy,
-            $"raw={GitHubRoute.PrefixesFor(GitHubRoute.Cap.Raw).Length} 条 · 资产={GitHubRoute.PrefixesFor(GitHubRoute.Cap.Asset).Length} 条");
-        check("GitHub 访问线路 · 网页这一路只挂 gh-proxy（另两个打开 github 页面实测 403）",
-            GitHubRoute.PrefixesFor(GitHubRoute.Cap.Page).Length == 1,
-            $"{GitHubRoute.PrefixesFor(GitHubRoute.Cap.Page).Length} 条");
+            // ── ② 能力分道（已剔除失效的 ghfast.top / ghproxy.net，全线采用活跃多节点池）──
+            var allPrefixes = GitHubRoute.AllPrefixes();
+            bool deadRemoved = allPrefixes.All(p =>
+                !p.Contains("ghfast.top", StringComparison.OrdinalIgnoreCase)
+                && !p.Contains("ghproxy.net", StringComparison.OrdinalIgnoreCase));
+            check("GitHub 访问线路 · api 这一路挂 3 个活跃前缀且首条为 gh-proxy（已剔除失效节点）",
+                deadRemoved &&
+                GitHubRoute.PrefixesFor(GitHubRoute.Cap.Api).Length == 3 &&
+                GitHubRoute.PrefixesFor(GitHubRoute.Cap.Api)[0] == GitHubRoute.PrefixGhProxy,
+                $"{GitHubRoute.PrefixesFor(GitHubRoute.Cap.Api).Length} 条 · 无死链={deadRemoved}");
+            check("GitHub 访问线路 · raw(4前缀) 与资产(5前缀) 首条均指向 gh-proxy",
+                GitHubRoute.PrefixesFor(GitHubRoute.Cap.Raw).Length == 4 &&
+                GitHubRoute.PrefixesFor(GitHubRoute.Cap.Raw)[0] == GitHubRoute.PrefixGhProxy &&
+                GitHubRoute.PrefixesFor(GitHubRoute.Cap.Asset).Length == 5 &&
+                GitHubRoute.PrefixesFor(GitHubRoute.Cap.Asset)[0] == GitHubRoute.PrefixGhProxy,
+                $"raw={GitHubRoute.PrefixesFor(GitHubRoute.Cap.Raw).Length} 条 · 资产={GitHubRoute.PrefixesFor(GitHubRoute.Cap.Asset).Length} 条");
+            check("GitHub 访问线路 · 网页这一路挂 2 个可用前缀且首条为 gh-proxy",
+                GitHubRoute.PrefixesFor(GitHubRoute.Cap.Page).Length == 2 &&
+                GitHubRoute.PrefixesFor(GitHubRoute.Cap.Page)[0] == GitHubRoute.PrefixGhProxy,
+                $"{GitHubRoute.PrefixesFor(GitHubRoute.Cap.Page).Length} 条");
 
         // ── ③ 地址分类（分错了就用到错的前缀表，等于把 403 当线路来试）──
         check("GitHub 访问线路 · 四种地址各有各的路：api / raw / 资产 / 网页",
@@ -210,6 +220,20 @@ public static partial class SelfTest
                     reloaded2.GitHubMode == "auto",
                     $"重读={reloaded2.GitHubMode}");
                 temp.GitHubMode = "auto";
+                temp.GitHubCustomMirror = "https://my.mirror.example/";
+                temp.Save();
+                var reloaded3 = new SettingsManager();
+                check("GitHub 访问线路 · 设置字段往返：GitHubCustomMirror 归一保存且非法前缀落空串",
+                    reloaded3.GitHubCustomMirror == "https://my.mirror.example",
+                    $"重读={reloaded3.GitHubCustomMirror}");
+                temp.GitHubCustomMirror = "http://bad.example.com";
+                temp.Save();
+                var reloaded4 = new SettingsManager();
+                check("GitHub 访问线路 · 非法 http 自定义前缀读回落空串",
+                    reloaded4.GitHubCustomMirror == "",
+                    $"重读=«{reloaded4.GitHubCustomMirror}»");
+                temp.GitHubMode = "auto";
+                temp.GitHubCustomMirror = "";
                 temp.Save();
             }
         }
@@ -222,9 +246,59 @@ public static partial class SelfTest
         //    [64] 那四条断的是"每条都能直接请求 / 首条是直连 / 空地址空表"，与实现无关；
         //    这里补一条**新的**契约：镜像档下表里第一条就是镜像，且表尾仍有直连（兜底不许丢）。
         var assetMirror = GitHubRoute.Routes(assetUrl, GitHubRoute.Mode.Mirror, GitHubRoute.Cap.Asset);
-        check("GitHub 访问线路 · 资产下载的镜像档：镜像在前、直连垫底（旧实现里换源只有单向，这条把它钉住）",
-            assetMirror.Count == 4 && GitHubRoute.IsMirrored(assetMirror[0]) && assetMirror[^1] == assetUrl,
+        check("GitHub 访问线路 · 资产下载的镜像档：5 节点镜像在前、直连垫底",
+            assetMirror.Count == 6 && GitHubRoute.IsMirrored(assetMirror[0]) && assetMirror[^1] == assetUrl,
             $"共 {assetMirror.Count} 条 · 首条镜像={GitHubRoute.IsMirrored(assetMirror[0])} · 末条直连={assetMirror[^1] == assetUrl}");
+
+        // ── ⑩.5 自定义加速镜像归一化 + 故障镜像临时冷却重排（不删兜底）──
+        check("GitHub 访问线路 · 自定义镜像前缀归一化：仅接受干净 HTTPS 公网前缀，拒绝 http/内网/环回/带查询参数",
+            GitHubRoute.NormalizeCustomMirrorPrefix("https://my.mirror.example/") == "https://my.mirror.example" &&
+            GitHubRoute.NormalizeCustomMirrorPrefix("http://my.mirror.example") == "" &&
+            GitHubRoute.NormalizeCustomMirrorPrefix("https://localhost") == "" &&
+            GitHubRoute.NormalizeCustomMirrorPrefix("https://127.0.0.1") == "" &&
+            GitHubRoute.NormalizeCustomMirrorPrefix("https://192.168.1.1") == "" &&
+            GitHubRoute.NormalizeCustomMirrorPrefix("https://10.0.0.1") == "" &&
+            GitHubRoute.NormalizeCustomMirrorPrefix("https://a.com?x=1") == "" &&
+            GitHubRoute.NormalizeCustomMirrorPrefix("https://user@a.com") == "",
+            "8 种边界输入校验通过");
+
+        try
+        {
+            GitHubRoute.ConfigureCustomMirror("https://custom.mirror.example/");
+            var customApiPrefixes = GitHubRoute.PrefixesFor(GitHubRoute.Cap.Api);
+            check("GitHub 访问线路 · ConfigureCustomMirror 将自建 HTTPS 镜像前置到第一顺位",
+                customApiPrefixes.Length == 4 && customApiPrefixes[0] == "https://custom.mirror.example",
+                $"数量={customApiPrefixes.Length} · 首条={customApiPrefixes.FirstOrDefault()}");
+        }
+        finally
+        {
+            GitHubRoute.ConfigureCustomMirror("");
+        }
+
+        try
+        {
+            var t0 = DateTime.UtcNow;
+            string brokenRoute = GitHubRoute.PrefixGhProxy + "/" + apiUrl;
+            GitHubRoute.MarkMirrorFailed(brokenRoute, t0);
+            bool cooling2m = GitHubRoute.IsMirrorCoolingDown(brokenRoute, t0.AddMinutes(2));
+            var orderedAuto = GitHubRoute.OrderHealthyRoutes(autoApi, apiUrl, t0.AddMinutes(2));
+            string bestGit = GitHubRoute.BestGitMirrorPrefix(t0.AddMinutes(2));
+            bool recovered6m = !GitHubRoute.IsMirrorCoolingDown(brokenRoute, t0.AddMinutes(6));
+            GitHubRoute.MarkMirrorFailed(brokenRoute, t0);
+            GitHubRoute.MarkMirrorOk(brokenRoute);
+            bool clearedNow = !GitHubRoute.IsMirrorCoolingDown(brokenRoute, t0.AddMinutes(2));
+            check("GitHub 访问线路 · 失败镜像 5 分钟冷却后降权但不删除，康复即复位",
+                cooling2m && recovered6m && clearedNow &&
+                orderedAuto[0] == apiUrl &&
+                orderedAuto[1] != brokenRoute &&
+                orderedAuto[^1] == brokenRoute &&
+                bestGit == GitHubRoute.PrefixGhProxyOrg,
+                $"cooling2m={cooling2m} recovered6m={recovered6m} cleared={clearedNow} bestGit={bestGit}");
+        }
+        finally
+        {
+            GitHubRoute.ClearMirrorHealth();
+        }
 
         // ── ⑪ 镜像重试那一轮要不要保留"已放宽的供应链策略"（2.3.3）──
         //    病：`ShouldRetryWithRelaxedPolicy` 在第一次失败后把策略放宽并重跑，
@@ -284,6 +358,12 @@ public static partial class SelfTest
                     injectCallLines.All(l => l.Contains("if (gitMirror)", System.StringComparison.Ordinal)),
                     $"InjectGitHubMirror 调用={injectCallLines.Count}");
             }
+        }
+        }
+        finally
+        {
+            GitHubRoute.ConfigureCustomMirror("");
+            GitHubRoute.ClearMirrorHealth();
         }
     }
 }

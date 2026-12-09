@@ -1,8 +1,8 @@
 # @gluztm/dsh-guard
 
-> Cross-platform DSH control plane and companion governance plugin (`v2.7.0`) for **DeepSeek Harness (DSH)**. Runs directly inside DSH Web and Desktop without external installers: **auto-detects the running host profile (`desktop` on Desktop, `web` on Web)** with zero cross-profile noise, adds keyless model routing health matrix & lossless tuning, host security baseline audit & sanitized blueprint export/import, standardized health-summary projection / L1-L2 change-plan approval / out-of-band escalation tickets, switches work scene loadouts, performs on-demand lossless `web` ↔ `desktop` diff & merge, audits DSH storage with reversible recycle & log anomaly radar, toggles plugins/MCP & tunes timeouts with local loopback probing, governs Skills/context footprint, blind-writes `.credentials.yaml` refs, and maintains pinned YAML/JSON snapshots with redacted audit logs.
+> Cross-platform DSH control plane and companion governance plugin (`v2.8.0`) for **DeepSeek Harness (DSH)**. Runs directly inside DSH Web and Desktop without external installers: **auto-detects the running host profile (`desktop` on Desktop, `web` on Web)** with zero cross-profile noise, adds local usage & cost analytics (4 interactive KPIs, clickable bar distribution chart across Tokens/Cost/Requests & 24h/7d/30d/12w with L0–L3 progressive disclosure, request logs & model latency breakdown), keyless model routing health matrix & lossless tuning, host security baseline audit & sanitized blueprint export/import, standardized health-summary projection / L1-L2 change-plan approval / out-of-band escalation tickets, switches work scene loadouts, performs on-demand lossless `web` ↔ `desktop` diff & merge, audits DSH storage with reversible recycle & log anomaly radar, toggles plugins/MCP & tunes timeouts with local loopback probing, governs Skills/context footprint, blind-writes `.credentials.yaml` refs, and maintains pinned YAML/JSON snapshots with redacted audit logs.
 
-[中文文档](./README.md) · [GitHub Repository](https://github.com/gluztm/DSHGuard) · [Roadmap](https://github.com/gluztm/DSHGuard/blob/main/docs/ROADMAP-COMPANION.md) · [Releases](https://github.com/gluztm/DSHGuard/releases/tag/2.4.3)
+[中文文档](./README.md) · [GitHub Repository](https://github.com/gluztm/DSHGuard) · [Roadmap](https://github.com/gluztm/DSHGuard/blob/main/docs/ROADMAP-COMPANION.md) · [Releases](https://github.com/gluztm/DSHGuard/releases/tag/2.5.0)
 
 ![@gluztm/dsh-guard Companion Panel Preview](https://raw.githubusercontent.com/gluztm/DSHGuard/main/docs/screenshots/242-companion-sidebar.png)
 
@@ -39,16 +39,19 @@
     - **Standardized Read-Only Projection**: maintains a redacted `~/.dsh/guard-state/health-summary.json` (zero secrets, zero absolute local paths) for coordinator agents to inspect host health, context load, routing, baseline, and pending work cleanly.
     - **L1 / L2 Change-Plan Approval Queue**: generates Dry-Run `{ planId, summary, diffPreview, rollbackSnapshotId }` change plans persisted in `change-plans.json` with 1-click **Approve & Execute** (auto-snapshot) or **Cancel**.
     - **Out-of-Band Escalation Tickets**: suggests and tracks redacted, deduplicated tickets (`process-unlock`, `cold-package-op`, `vault-dpapi`, `runtime-upgrade`, `host-restart`) for user follow-up or native desktop handoff.
-11. **16 Agent Tools, Slash Command & CLI**
-    - Tools: `dsh_guard_status`, `dsh_guard_context_audit`, `dsh_guard_mcp_probe`, `dsh_guard_model_routing`, `dsh_guard_security_baseline`, `dsh_guard_blueprint`, `dsh_guard_health_summary`, `dsh_guard_change_plan`, `dsh_guard_escalation_ticket`, `dsh_guard_scenes`, `dsh_guard_profile_diff`, `dsh_guard_storage_audit`, `dsh_guard_log_radar`, `dsh_guard_snapshots`, `dsh_guard_backup`, `dsh_guard_open`
-    - Slash command: `/guard [status|context|mcp|routing|baseline|blueprint [save]|summary|plans [approve|cancel]|tickets [suggest]|scenes|diff|storage|logs|snapshots|backup [web|desktop]|open]`
-    - CLI: `dsh-guard status|context|mcp-probe|routing|baseline|blueprint|summary|plans|tickets|scenes|diff|storage|logs|snapshots|backup|repair|audit|open` (`--json` supported)
+11. **Local Usage & Cost Analytics Dashboard (`Usage` Tab)**
+    - Incrementally indexes only numeric telemetry from `~/.dsh/storages/session_projcache/sessions` (never reads chat text or local paths), filterable by project basename and time range (`All / 30d / 7d / 24h`) using L0–L3 progressive disclosure.
+    - Renders 4 interactive overview KPIs, an interactive clickable bar distribution chart (`Tokens / Cost / Requests` across `24h / 7d / 30d / 12w` with inline drill-down drawer & token-bucket breakdown), and Request Log / Provider / Model tables (cost, new input, output, cache hit, `tok/s`, and `TTFT`).
+12. **17 Agent Tools, Slash Command & CLI**
+    - Tools: `dsh_guard_status`, `dsh_guard_usage_stats`, `dsh_guard_context_audit`, `dsh_guard_mcp_probe`, `dsh_guard_model_routing`, `dsh_guard_security_baseline`, `dsh_guard_blueprint`, `dsh_guard_health_summary`, `dsh_guard_change_plan`, `dsh_guard_escalation_ticket`, `dsh_guard_scenes`, `dsh_guard_profile_diff`, `dsh_guard_storage_audit`, `dsh_guard_log_radar`, `dsh_guard_snapshots`, `dsh_guard_backup`, `dsh_guard_open`
+    - Slash command: `/guard [status|usage [all|30d|7d|24h]|context|mcp|routing|baseline|blueprint [save]|summary|plans [approve|cancel]|tickets [suggest]|scenes|diff|storage|logs|snapshots|backup [web|desktop]|open]`
+    - CLI: `dsh-guard status|usage|context|mcp-probe|routing|baseline|blueprint|summary|plans|tickets|scenes|diff|storage|logs|snapshots|backup|repair|audit|open` (`--json` supported)
 
 ---
 
 ## Architecture & Security Boundaries (When Native Desktop App Is Needed)
 
-Routine active-profile inspection, extension & context governance, local MCP probing, blind-write credential setup, and YAML config snapshots all run directly inside `@gluztm/dsh-guard`. A smaller set of OS-level / out-of-band workflows cannot safely execute inside a live DSH host plugin and live exclusively in the standalone **[DSHGuard Desktop (Windows)](https://github.com/gluztm/DSHGuard/releases/tag/2.4.3)** app:
+Routine active-profile inspection, extension & context governance, local MCP probing, blind-write credential setup, and YAML config snapshots all run directly inside `@gluztm/dsh-guard`. A smaller set of OS-level / out-of-band workflows cannot safely execute inside a live DSH host plugin and live exclusively in the standalone **[DSHGuard Desktop (Windows)](https://github.com/gluztm/DSHGuard/releases/tag/2.5.0)** app:
 
 | Area | Handled Inside Companion Plugin | Exclusive to Native Desktop App (Why) |
 | :--- | :--- | :--- |
@@ -57,4 +60,4 @@ Routine active-profile inspection, extension & context governance, local MCP pro
 | **System Rollback** | Live diff, pinning & rollback of YAML/JSON configs | **Full `node_modules` ZIP recovery & crash recovery**: restoring full package trees and relaunching DSH requires an external supervisor running out of process. |
 
 - When `DSHGuard.exe` is detected locally on Windows, the header shows an unobtrusive **Open Desktop** action.
-- Windows users who need those out-of-band capabilities can obtain [DSHGuard-Setup-2.4.3.exe](https://github.com/gluztm/DSHGuard/releases/download/2.4.3/DSHGuard-Setup-2.4.3.exe) from [Release v2.4.3](https://github.com/gluztm/DSHGuard/releases/tag/2.4.3).
+- Windows users who need those out-of-band capabilities can obtain [DSHGuard-Setup-2.5.0.exe](https://github.com/gluztm/DSHGuard/releases/download/2.5.0/DSHGuard-Setup-2.5.0.exe) from [Release v2.5.0](https://github.com/gluztm/DSHGuard/releases/tag/2.5.0).

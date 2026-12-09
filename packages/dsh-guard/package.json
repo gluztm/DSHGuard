@@ -1,7 +1,7 @@
 {
   "name": "@gluztm/dsh-guard",
-  "version": "2.7.0",
-  "description": "Cross-platform DSH control plane & Web UI sidebar panel: auto-detects the running host profile (desktop or web), toggles plugins/MCP & tunes MCP timeouts with loopback probing, provides keyless LLM routing health & tuning, host security baseline audit & sanitized blueprint export/import, standardized health-summary/change-plan/escalation-ticket governance contracts, switches work scenes, diffs/syncs web<->desktop configs, audits ~/.dsh storage & log radar, governs Skills/context footprint, blind-writes .credentials.yaml, and maintains pinned config snapshots.",
+  "version": "2.8.0",
+  "description": "Cross-platform DSH control plane & Web UI sidebar panel: auto-detects the running host profile (desktop or web), provides local token/cost/cache/heatmap/latency usage analytics, toggles plugins/MCP & tunes MCP timeouts with loopback probing, provides keyless LLM routing health & tuning, host security baseline audit & sanitized blueprint export/import, standardized health-summary/change-plan/escalation-ticket governance contracts, switches work scenes, diffs/syncs web<->desktop configs, audits ~/.dsh storage & log radar, governs Skills/context footprint, blind-writes .credentials.yaml, and maintains pinned config snapshots.",
   "icon": "./assets/icon.png",
   "license": "GPL-3.0-only",
   "publishConfig": {

@@ -11,16 +11,16 @@
 [![Latest Release](https://img.shields.io/github/v/release/gluztm/DSHGuard?style=flat-square&color=2563EB&label=Release)](https://github.com/gluztm/DSHGuard/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/gluztm/DSHGuard/releases/latest)
 [![Dual Track](https://img.shields.io/badge/DSH%20Targets-Web%20%2B%20Desktop%20Dual--Track-16A34A?style=flat-square)](#why-an-out-of-band-supervisor--companion-plugin)
-[![SelfTest](https://img.shields.io/badge/SelfTest-1183%20Passed-22C55E?style=flat-square)](#contributing)
+[![SelfTest](https://img.shields.io/badge/SelfTest-1195%20Passed-22C55E?style=flat-square)](#contributing)
 [![License](https://img.shields.io/github/license/gluztm/DSHGuard?style=flat-square&color=64748B)](LICENSE)
 
 <br />
 
-**[📥 Download Windows Installer (2.4.3 · Non-Admin)](https://github.com/gluztm/DSHGuard/releases/latest)**
+**[📥 Download Windows Installer (2.5.0 · Non-Admin · In-App Hot-Update)](https://github.com/gluztm/DSHGuard/releases/latest)**
 &nbsp;&nbsp;·&nbsp;&nbsp;
 **[🧩 Install Companion DSH Plugin `@gluztm/dsh-guard`](packages/dsh-guard/README.en.md)**
 <br />
-<sub><b>2.4.3 Official Release is Live</b>: Stall Watchdog & Profile Lock Release · Aligned Win11 DWM Corners · Logo Preset Dropdown · Single-Track Auto-Detect Companion `@gluztm/dsh-guard` (MCP Probe · Context/Skills Governance · Pinned Snapshots).</sub>
+<sub><b>2.5.0 Official Release is Live</b>: Seamless In-App Hot Update (`DSHGuard-Portable-2.5.0.zip`) · 5-Node Smart GitHub Routing · Local DSH-Only Usage & Interactive Bar Distribution Hub · Modular Architecture & Companion `@gluztm/dsh-guard` v2.8.0.</sub>
 
 </div>
 
@@ -49,19 +49,19 @@ Users occasionally ask why **DSHGuard** ships as a standalone Windows `.exe` ins
 
 ## What's Inside (9 Pages · `Ctrl+1` ~ `Ctrl+9`)
 
-In **2.4.0**, the frontend was overhauled onto a unified Oceanic Slate semantic design system (`Tokens.Dark/Light` + high-translucency frosted Acrylic vs solid mode + 4-corner/edge drag resizing), paired with a standalone zero-cache **Credentials（凭据）** hub in the left rail (`Ctrl+7`), keyboard shortcuts `Ctrl+1`–`Ctrl+9` (switch pages), and `Ctrl+F` (focus page search):
+Built on the unified Oceanic Slate semantic design system (`Tokens.Dark/Light` + frosted Acrylic vs solid mode + 4-corner/edge drag resizing), **2.5.0** adds in-app hot updates (`DSHGuard-Portable-2.5.0.zip`), a dedicated **Usage（用量）** analytics hub (removing the low-traffic standalone Logs tab), and `Ctrl+1`–`Ctrl+9` (`Ctrl+0` also jumps to Usage) / `Ctrl+F` shortcuts:
 
 | Shortcut | Page | What it covers |
 | --- | --- | --- |
-| `Ctrl+1` | **Status（状态）** | Running state, bound port, live output, Desktop home dashboard, right-hand service controls & DSH version card |
-| `Ctrl+2` | **Logs（日志）** | Live session feed, per-target historical error/startup logs, copy log, and one-click **Export Diagnostics（导出诊断）** `.zip` |
-| `Ctrl+3` | **Snapshots（快照）** | Pre-change auto archives & manual checkpoints, per-item selective rollback, optional DSH version & plugin restore; never touches `.credentials.yaml` |
-| `Ctrl+4` | **Trends（趋势）** | Four community leaderboards from `dsh.so`: Rising Stars, Weekly Downloads, Total Stars, and All-Time Downloads |
+| `Ctrl+1` | **Status（状态）** | Running state, bound port, live output feed, Desktop home dashboard, right-hand service controls & DSH version card |
+| `Ctrl+2` | **Snapshots（快照）** | Pre-change auto archives & manual checkpoints, per-item selective rollback, optional DSH version & plugin restore; never touches `.credentials.yaml` |
+| `Ctrl+3` | **Trends（趋势）** | Four community leaderboards from `dsh.so`: Rising Stars, Weekly Downloads, Total Stars, and All-Time Downloads |
+| `Ctrl+4` | **Usage（用量）** | **New in 2.5.0**: DSH-only local token & cost analytics with 4 interactive KPIs, clickable bar distribution chart (L0–L3 progressive disclosure), Request Logs / Provider / Model tables, and viewport-responsive sizing (`Ctrl+0` also opens) |
 | `Ctrl+5` | **Plugins（插件）** | **Local Plugins（本地插件）**: search, sort (install/create/update/compatibility), per-plugin historical version picker, batch actions, **Update All（一键更新 N 个）**. **Find Plugins（寻找插件）**: 10,700+ community index with Ctrl+wheel cursor-anchored lightbox |
-| `Ctrl+6` | **Unified（综合）** | **2.4.0 5-Tab Hub**: **Plugins（插件）**, **MCP**, **Skills**, **Prompts（提示词）**, and **Sessions（会话）** |
-| `Ctrl+7` | **Credentials（凭据）** | **2.4.0 Zero-Cache Hub**: direct read of official `.credentials.yaml`, protected account blobs, per-track provider toggles, URL+Key file drop & plaintext non-subscription Agent reader |
-| `Ctrl+8` | **Settings（设置）** | **General（常规）** + GitHub route mode; **Paths（路径）** + one-click **Auto-Configure（自动配置）**; **Version（版本）** pinning & rollback; **Advanced（高级）** mirrors & snapshot limits |
-| `Ctrl+9` | **About（说明）** | Quick folder shortcuts, FAQ, current version badge, and contributors (`@gluztm`, `@gemini-code-assist`, `@deepseek-ai`, Claude, ChatGPT, GLM) |
+| `Ctrl+6` | **Unified（综合）** | **5-Tab Hub**: **Plugins（插件）**, **MCP**, **Skills**, **Prompts（提示词）**, and **Sessions（会话）** |
+| `Ctrl+7` | **Credentials（凭据）** | **Zero-Cache Hub**: direct read of official `.credentials.yaml`, protected account blobs, per-track provider toggles, URL+Key file drop & plaintext non-subscription Agent reader |
+| `Ctrl+8` | **Settings（设置）** | **General（常规）** + 5-node GitHub route mode; **Paths（路径）** + one-click **Auto-Configure（自动配置）** & log folder access; **Version（版本）** pinning & in-app hot update; **Advanced（高级）** mirrors & snapshot limits |
+| `Ctrl+9` | **About（说明）** | Quick folder shortcuts (incl. Logs), FAQ, current version badge, and contributors (`@gluztm`, `@gemini-code-assist`, `@deepseek-ai`, Claude, ChatGPT, GLM) |
 
 ---
 
@@ -116,7 +116,7 @@ In **2.4.0**, the frontend was overhauled onto a unified Oceanic Slate semantic 
 
 ### Option A: Windows Installer (Recommended)
 
-1. Download `DSHGuard-Setup-2.4.3.exe` from **[GitHub Releases](https://github.com/gluztm/DSHGuard/releases/latest)** and verify its SHA256 checksum via `SHA256SUMS-2.4.3.txt` (see [SECURITY.md](SECURITY.md)).
+1. Download `DSHGuard-Setup-2.5.0.exe` (or `DSHGuard-Portable-2.5.0.zip` for in-app hot updates) from **[GitHub Releases](https://github.com/gluztm/DSHGuard/releases/latest)** and verify its SHA256 checksum via `SHA256SUMS-2.5.0.txt` (see [SECURITY.md](SECURITY.md)).
    - **First-launch Windows SmartScreen note**: Since open-source releases do not include a commercial EV code-signing certificate, Windows SmartScreen may show a warning on first launch — click **"More info → Run anyway"** after verifying the SHA-256 hash.
 2. Run the wizard — installs per-user under `%LOCALAPPDATA%\Programs\DSHGuard` with **zero administrator rights required**.
 3. Launch DSHGuard and click **一键启动 Web 版** (Start Web) or **启动桌面版** (Start Desktop). Exiting the UI via **退出UI** or closing to the tray does **not** stop a running engine; use **终止 Web 版 / 结束桌面版** when you truly want to stop it.
@@ -124,11 +124,11 @@ In **2.4.0**, the frontend was overhauled onto a unified Oceanic Slate semantic 
 ### Option B: Companion DSH Plugin (`@gluztm/dsh-guard`)
 
 ```powershell
-# Add directly to DSH Web profile (Sidebar UI + Plugin/MCP toggles + Blind-write creds + Config snapshots) or search @gluztm/dsh-guard in DSH plugin market:
-dsh plugin --profile web add https://github.com/gluztm/DSHGuard/releases/download/2.4.3/dsh-guard-2.4.3.tgz
+# Add directly to DSH Web profile (Sidebar UI + Usage + Plugin/MCP toggles + Blind-write creds + Config snapshots) or search @gluztm/dsh-guard in DSH plugin market:
+dsh plugin --profile web add @gluztm/dsh-guard
 
 # Optionally add to DSH Desktop profile:
-dsh plugin --profile desktop add https://github.com/gluztm/DSHGuard/releases/download/2.4.3/dsh-guard-2.4.3.tgz
+dsh plugin --profile desktop add @gluztm/dsh-guard
 
 # Or run the standalone CLI (Node.js >= 18):
 node packages/dsh-guard/bin/dsh-guard.mjs status
@@ -147,7 +147,7 @@ node packages/dsh-guard/bin/dsh-guard.mjs status
 
 ## Contributing
 
-Bug reports (please attach the `.zip` from **日志 → 导出诊断** via our [Bug Issue Form](.github/ISSUE_TEMPLATE/bug_report.yml)), feature ideas, and pull requests are all welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the full Chinese developer guide.
+Bug reports (please attach logs from the **Logs** folder via **说明 → 日志目录** or **设置 → 路径** in our [Bug Issue Form](.github/ISSUE_TEMPLATE/bug_report.yml)), feature ideas, and pull requests are all welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for the full Chinese developer guide.
 
 If **DSHGuard** saves you time, a **Star** ⭐ on GitHub helps others in the DSH ecosystem discover it!
 

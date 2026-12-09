@@ -11,16 +11,16 @@
 [![Latest Release](https://img.shields.io/github/v/release/gluztm/DSHGuard?style=flat-square&color=2563EB&label=Release)](https://github.com/gluztm/DSHGuard/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/gluztm/DSHGuard/releases/latest)
 [![Dual Track](https://img.shields.io/badge/DSH%20Targets-Web%20%2B%20Desktop%20%E5%8F%8C%E8%BD%A8-16A34A?style=flat-square)](#核心定位为什么需要进程外守护壳)
-[![SelfTest](https://img.shields.io/badge/SelfTest-1183%20Passed-22C55E?style=flat-square)](#想提交贡献)
+[![SelfTest](https://img.shields.io/badge/SelfTest-1195%20Passed-22C55E?style=flat-square)](#想提交贡献)
 [![License](https://img.shields.io/github/license/gluztm/DSHGuard?style=flat-square&color=64748B)](LICENSE)
 
 <br />
 
-**[📥 下载最新 Windows 安装包（2.4.3 · 免管理员 · 自带运行环境向导）](https://github.com/gluztm/DSHGuard/releases/latest)**
+**[📥 下载最新 Windows 安装包（2.5.0 · 免管理员 · 支持局内热更新）](https://github.com/gluztm/DSHGuard/releases/latest)**
 &nbsp;&nbsp;·&nbsp;&nbsp;
 **[🧩 安装官方伴生 DSH 插件 `@gluztm/dsh-guard`](packages/dsh-guard/README.md)**
 <br />
-<sub><b>2.4.3 正式版已发布</b>：桌面端 git 更新防卡死熔断 · Profile 锁占用解除 · DWM 圆角对齐 · 7 平台带 Logo 预设下拉 · 伴生插件 `@gluztm/dsh-guard` 单端自动识别 + MCP 探活/超时 + 上下文与 Skills 治理。</sub>
+<sub><b>2.5.0 正式版已发布</b>：局内免向导热更新 · GitHub 5 节点智能选路与测速冷却 · DSH 专属用量与互动柱状图/请求日志/成本中心 · 模块化重构 · 跨平台伴生插件 `@gluztm/dsh-guard`（v2.8.0）。</sub>
 
 </div>
 
@@ -98,16 +98,16 @@
 | 快捷键 | 页面 | 管什么 |
 | --- | --- | --- |
 | `Ctrl+1` | [状态](#一状态页看到引擎在不在跑) | 引擎运行状态、端口归属、实时输出；右栏一键启动、终止与重新打开浏览器 |
-| `Ctrl+2` | [日志](#二日志页看清引擎说了什么) | 本次会话实时输出、历史失败日志、`web` / `desktop` 标签筛选、复制与「导出诊断」 |
-| `Ctrl+3` | [快照](#三快照页改动前存档出事回滚) | 改动前自动存档与手动存档，支持按项勾选或整份回滚；双轨快照严格分仓存储 |
-| `Ctrl+4` | [趋势](#四趋势页与生态动向) | 涨星最快 / 本周下载 / 星标榜 / 总计下载四张社区生态榜，数据来自 `dsh.so` |
+| `Ctrl+2` | [快照](#二快照页改动前存档出事回滚) | 改动前自动存档与手动存档，支持按项勾选或整份回滚；双轨快照严格分仓存储 |
+| `Ctrl+3` | [趋势](#三趋势页与生态动向) | 涨星最快 / 本周下载 / 星标榜 / 总计下载四张社区生态榜，数据来自 `dsh.so` |
+| `Ctrl+4` | [用量](#四用量页dsh-本机用量与互动成本看板) | **2.5.0 新增**：仅统计 DSH 本机 Token、点击式互动柱状分布图（L0–L3）、请求日志与美元/人民币成本明细（`Ctrl+0` 亦可直达） |
 | `Ctrl+5` | [插件](#五插件页本地插件与寻找插件) | 「本地插件」启停、批量处理、挑版本重装；「寻找插件」逛社区万级收录与看大图 |
 | `Ctrl+6` | [综合](#六综合管理页240-五合一中枢) | **2.4.0 五合一中枢**：插件、MCP、Skills、提示词、会话 |
 | `Ctrl+7` | [凭据](#七凭据中心240-独立功能区--零缓存一键导入) | **2.4.0 独立凭据功能区**：官方 `.credentials.yaml` 零缓存直读、按端提供商切换、文件拖入 URL+Key 与 Agent 非订阅明文读取 |
-| `Ctrl+8` | [设置](#八设置页常规路径版本高级) | 常规（开关、端口与 GitHub 智能选路）、路径（自动配置双端）、版本固定与回退、高级 |
+| `Ctrl+8` | [设置](#八设置页常规路径版本高级) | 常规（开关、端口与 GitHub 智能选路）、路径（自动配置双端）、版本固定与局内热更新、高级 |
 | `Ctrl+9` | [说明](#九说明页退出ui-与系统托盘) | 常用目录直达、常见问题、当前版本与项目贡献者 |
 
-> 历史版本演进明细（`1.0.0` ~ `2.4.3`）已收纳至 [RELEASE-NOTES.md](RELEASE-NOTES.md) 与 [CHANGELOG.md](CHANGELOG.md)，不再占用首页篇幅。
+> 历史版本演进明细（`1.0.0` ~ `2.5.0`）已收纳至 [RELEASE-NOTES.md](RELEASE-NOTES.md) 与 [CHANGELOG.md](CHANGELOG.md)，不再占用首页篇幅。
 
 ---
 
@@ -127,17 +127,7 @@
 
 ---
 
-### 二、日志页：看清引擎说了什么
-
-**它解决什么痛**：引擎起不来时终端窗口一闪就没了，用户手里没有现场，更不知道把什么发给维护者。
-
-- 顶部标签区分「全部 / Web 版 / 桌面版」，支持切换到历史日志文件、一键「刷新」「打开目录」「复制日志」。
-- **「导出诊断」**：把异常与启动日志、守护壳配置（`settings.json` / `versions.json`，不包含 DSH `.credentials.yaml`）与运行环境摘要打包成一个 `.zip` 压缩包并定位保存位置，提 [Issue](.github/ISSUE_TEMPLATE/bug_report.yml) 时直接附上即可。
-- **正常启动不留废文件**：只有启动失败或界面卡死超过阈值时才写盘留证；「第一次失败、自动重试成功」时会自动清掉临时失败记录。
-
----
-
-### 三、快照页：改动前存档，出事回滚
+### 二、快照页：改动前存档，出事回滚
 
 **它解决什么痛**：改插件清单或升级版本后出问题，没有还原点，只能手动翻文件逐步试错。
 
@@ -151,11 +141,21 @@
 
 ---
 
-### 四、趋势页与生态动向
+### 三、趋势页与生态动向
 
 无需记住包名或天天刷榜单：切到「趋势」页即可按需从 `dsh.so` 拉取最新快照（节流控制且可脱网展示），横向对比社区热门插件的动态热度：
 - **四张榜单**：涨星最快、本周下载、星标榜、总计下载（标明截止日期与各自数值口径）。
 - 点开条目即可跳转或联查详情。
+
+---
+
+### 四、用量页：DSH 本机用量与互动成本看板
+
+> **2.5.0 重磅新增**：移除低频独立的「日志」侧栏页（异常与诊断目录统一在状态/设置/说明直达），在 `Ctrl+4` 落地全本地 DSH 用量与成本中心：
+
+- **仅统计 DSH 本机记录**：增量索引 `~/.dsh/storages/session_projcache/sessions` 与 `.zst` 压缩日志文件，绝不扫描无关工具会话、绝不读取对话正文。
+- **4 维交互 KPI + 互动柱状分布图（L0–L3 渐进式披露）**：顶部展示总成本、请求数、真实消耗 Tokens 与缓存命中率；支持切换 `Tokens / 成本 / 请求` 与 `24 时 / 7 天 / 30 天 / 12 周` 分档，点击任意柱体就地展开内联详情抽屉（支持前后切换、四分桶堆叠比例、模型分布与直跳对应请求）。
+- **请求日志、供应商与模型定价明细**：支持美元（`$`）/ 人民币（`¥`）汇率切换，展示每条请求的模型、状态码、成本、新增输入、输出、缓存命中与峰谷/速度遥测，所有列表与表格随主窗拉伸或最大化自适应扩宽扩高。
 
 ---
 
@@ -202,9 +202,9 @@
 
 ### 八、设置页：常规、路径、版本、高级
 
-- **常规**：开机自启、就绪后自动开浏览器、毛玻璃透明背景（远程桌面觉得卡可即刻关闭）、Web 引擎端口（默认 `3080`）、缓存占用清理、自定义启动命令，以及 **GitHub 访问智能选路卡**（全程序唯一入口表，支持「自动 / 镜像优先 / 仅直连」；只有直连真的超时重置才切换备用路，绝不掩盖 404）。
+- **常规**：开机自启、就绪后自动开浏览器、毛玻璃透明背景（远程桌面觉得卡可即刻关闭）、Web 引擎端口（默认 `3080`）、缓存占用清理、自定义启动命令，以及 **GitHub 访问智能选路卡**（全程序唯一入口表，支持「自动 / 镜像优先 / 仅直连」与自定义前缀；内置 5 组活跃 `gh-proxy` 节点测速与 5 分钟失败冷却，淘汰失效代理，绝不掩盖 404）。
 - **路径**：逐项核对或浏览修改引擎配置、日记、快照、缓存与诊断目录；下方「**DSH 桌面版**」栏支持一键 **「自动配置」**——自动定位网页引擎各目录、扫描桌面版安装目录与 profile，并顺带检测 Node / pnpm 依赖，且**绝不覆盖你已经手填过的桌面版路径**。
-- **版本**：Web 版支持锁定「自动管理 / 跟随最新版」、记录上一长期稳定版本一键回退、升级前自动触发插件兼容性体检；桌面版侧独立展示桌面版状态与官方更新检查；底部通用的 **「守护壳版本」** 卡支持在本程序内直接检验签名下载并热更新。
+- **版本**：Web 版支持锁定「自动管理 / 跟随最新版」、记录上一长期稳定版本一键回退、升级前自动触发插件兼容性体检；桌面版侧独立展示桌面版状态与官方更新检查；底部通用的 **「守护壳版本」** 卡支持在本程序内优先拉取 `DSHGuard-Portable-<版本>.zip` 完成**局内免向导热更新**（校验后原地替换并自动重启，旧版自动回退传统安装包）。
 - **高级**：分别指定 Web 版与桌面版的包下载来源（社区镜像 / 官方源）及自动快照保留份数。
 
 ---
@@ -223,7 +223,7 @@
 
 ### 方式 1：直接下载 Windows 安装包（推荐，免命令行）
 
-1. 前往 **[Releases 最新版本页面](https://github.com/gluztm/DSHGuard/releases/latest)**，下载 `DSHGuard-Setup-2.4.3.exe`（发布页附带 `SHA256SUMS-2.4.3.txt` 校验值供核对，详见 [SECURITY.md](SECURITY.md)）。
+1. 前往 **[Releases 最新版本页面](https://github.com/gluztm/DSHGuard/releases/latest)**，下载 `DSHGuard-Setup-2.5.0.exe`（免安装更新亦可获取便携热更包 `DSHGuard-Portable-2.5.0.zip`，发布页均附带 `SHA256SUMS-2.5.0.txt` 校验值供核对，详见 [SECURITY.md](SECURITY.md)）。
    - **首次运行提示**：开源发布版本未购买商业 EV 代码签名证书，若 Windows SmartScreen 弹出「Windows 已保护你的电脑」，点击弹窗中的 **「更多信息 → 仍要运行」** 即可（也可先比对发布页 SHA-256 哈希值确认字节完整无篡改）。
 2. 双击安装（默认装在当前用户目录 `%LOCALAPPDATA%\Programs\DSHGuard`，**全程免管理员权限**）。
    - 若系统里找不到 Node.js，向导会自动出现勾选框代为用户级免管理员安装；若未安装官方 DSH 桌面版，也可按需勾选代为拉取安装。
@@ -235,10 +235,10 @@
 
 ```powershell
 # 1) 安装到 DSH Web 版（或在 DSH 插件市场 / DSHGuard「插件 → 寻找插件」搜索 @gluztm/dsh-guard 一键安装）
-dsh plugin --profile web add https://github.com/gluztm/DSHGuard/releases/download/2.4.3/dsh-guard-2.4.3.tgz
+dsh plugin --profile web add @gluztm/dsh-guard
 
 # 同步安装到 DSH 桌面版（可选）
-dsh plugin --profile desktop add https://github.com/gluztm/DSHGuard/releases/download/2.4.3/dsh-guard-2.4.3.tgz
+dsh plugin --profile desktop add @gluztm/dsh-guard
 
 # 2) 或在任意终端直接用 Node.js (>=18) 运行伴生 CLI：
 node packages/dsh-guard/bin/dsh-guard.mjs status
@@ -282,7 +282,7 @@ dotnet publish -c Release -r win-x64
 <details>
 <summary><b>1. 引擎起不来 / 点击启动半天没反应怎么办？</b></summary>
 
-先切到「日志」页看最新一份失败日志（只有引擎没起来才会留下它），里面记清了此次版本、工作目录、命令行与进程输出尾部。常见原因包括首次使用未联网下载引擎缓存或 npm 缓存损坏（后者去「设置 → 常规 → 清理缓存」即可）。
+先看「状态」页的实时输出流，或点击「说明」页的 **「日志目录」** 快捷入口（只有引擎没起来才会留下失败日志，里面记清了版本、工作目录、命令行与输出尾部）。常见原因包括首次使用未联网下载引擎缓存或 npm 缓存损坏（后者去「设置 → 常规 → 清理缓存」即可）。
 </details>
 
 <details>
@@ -306,7 +306,7 @@ dotnet publish -c Release -r win-x64
 <details>
 <summary><b>5. 想向维护者反馈问题但不知道附什么信息？</b></summary>
 
-直接在软件内点 **「日志页 → 导出诊断」** 得到 `.zip` 压缩包，并点击 **[提交 Bug Issue](.github/ISSUE_TEMPLATE/bug_report.yml)** 拖入附件框即可；切勿手工复制包含真实密钥的文件内容。
+可前往「说明」或「设置 → 路径」打开本地 `Logs` 目录打包最近一次失败日志，点击 **[提交 Bug Issue](.github/ISSUE_TEMPLATE/bug_report.yml)** 拖入附件框即可；切勿手工复制包含真实密钥的文件内容。
 </details>
 
 ---
