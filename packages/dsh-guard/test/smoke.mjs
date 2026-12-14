@@ -12,7 +12,7 @@ try {
   await runRoutingBaselineSmoke(fx)
   await runHttpToolsSmoke(fx)
   await runCliSmoke(fx)
-  console.log('dsh-guard v2.8.0 smoke test PASSED (single-track + DSH-only request logs + pricing calculator + routing + baseline + blueprint + Phase 4 governance contract + 42 HTTP routes + 17 tools + CLI checks)')
+  console.log('dsh-guard v2.9.0 smoke test PASSED (single-track + DSH-only request logs + pricing calculator + routing + baseline + blueprint + Phase 4 governance contract + 43 HTTP routes + 17 tools + dsh-chief bridge + DSH 0.3/0.4 auth + CLI checks)')
 } finally {
   await fx.cleanup()
 }

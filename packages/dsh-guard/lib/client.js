@@ -14,98 +14,12 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
 
-    // === [module: src/client/components/icons.js] ===
-    function SvgIcon(props) {
-      const size = props.size || 15
-      return h(
-        'svg',
-        {
-          width: size,
-          height: size,
-          viewBox: '0 0 24 24',
-          fill: 'none',
-          stroke: 'currentColor',
-          strokeWidth: 2,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
-          className: props.className || undefined,
-          'aria-hidden': 'true',
-        },
-        props.children,
-      )
-    }
-
-    function GuardIcon(props) {
-      return h(
-        SvgIcon,
-        props,
-        h('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }),
-        h('path', { d: 'm9 12 2 2 4-4' }),
-      )
-    }
-
-    function RefreshIcon(props) {
-      return h(
-        SvgIcon,
-        props,
-        h('path', { d: 'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }),
-        h('path', { d: 'M3 3v5h5' }),
-        h('path', { d: 'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16' }),
-        h('path', { d: 'M16 16h5v5' }),
-      )
-    }
-
-    function SearchIcon(props) {
-      return h(
-        SvgIcon,
-        props,
-        h('circle', { cx: 11, cy: 11, r: 7 }),
-        h('path', { d: 'm20 20-3.5-3.5' }),
-      )
-    }
-
-    function ChevronIcon(props) {
-      return h(
-        SvgIcon,
-        { size: props.size || 13 },
-        h('path', { d: 'm6 9 6 6 6-6' }),
-      )
-    }
-
-    function ExternalIcon(props) {
-      return h(
-        SvgIcon,
-        props,
-        h('path', { d: 'M15 3h6v6' }),
-        h('path', { d: 'M10 14 21 3' }),
-        h('path', { d: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }),
-      )
-    }
-
-    function CheckCircleIcon(props) {
-      return h(
-        SvgIcon,
-        props,
-        h('circle', { cx: 12, cy: 12, r: 9 }),
-        h('path', { d: 'm9 12 2 2 4-4' }),
-      )
-    }
-
-    function LockIcon(props) {
-      return h(
-        SvgIcon,
-        props,
-        h('rect', { x: 4, y: 11, width: 16, height: 10, rx: 2 }),
-        h('path', { d: 'M7 11V7a5 5 0 0 1 10 0v4' }),
-      )
-    }
-
     // === [module: src/client/constants.js] ===
     const SIDE_ID = 'dsh-guard'
     const API_BASE = 'api/dsh-guard'
     const STYLE_ID = 'dsh-guard-panel-styles-v280'
-    const VERSION = '2.8.0'
-    const DESKTOP_VERSION = '2.5.0'
+    const VERSION = '2.9.0'
+    const DESKTOP_VERSION = '2.5.1'
     const REPO_FALLBACK = 'https://github.com/gluztm/DSHGuard'
     const RELEASES_ALL_URL = 'https://github.com/gluztm/DSHGuard/releases'
     const RELEASE_FALLBACK = `https://github.com/gluztm/DSHGuard/releases/tag/${DESKTOP_VERSION}`
@@ -387,6 +301,11 @@ window.__ModuleLoader__.load({
       opsContractSub: 'Standardized interface for coordinator agents & the native desktop app: sync health-summary.json, approve L1/L2 change plans, and escalate out-of-band tickets.',
       opsContractSyncBtn: 'Sync Health Summary',
       opsContractSummaryLine: (ts) => (ts ? `Last synced: ${ts}` : 'Summary projection auto-syncs on load and mutations.'),
+      opsChiefBridgeOnBadge: 'dsh-chief Linked',
+      opsChiefBridgeOffBadge: 'dsh-chief Standby',
+      opsChiefBridgeConnectedLine: (ts) =>
+        `dsh-chief.extension/v1 · Pipe A ready${ts ? ` · Last collect ${ts}` : ''}`,
+      opsChiefBridgeStandbyLine: 'dsh-chief not active; dshGuard service & disk summary remain available.',
       opsContractPlansTitle: 'L1 / L2 Change Plans',
       opsContractNewPlanBtn: 'New Change Plan',
       opsContractClosePlanBtn: 'Close Form',
@@ -818,6 +737,11 @@ window.__ModuleLoader__.load({
       opsContractSub: '面向主代理与原生桌面端的标准接口：同步 guard-state/health-summary.json 态势投影、审批 L1/L2 变更单，以及升级带外重型工单。',
       opsContractSyncBtn: '同步态势投影',
       opsContractSummaryLine: (ts) => (ts ? `最近投影：${ts}` : '态势投影将在读取或变更后自动同步。'),
+      opsChiefBridgeOnBadge: 'dsh-chief 已联动',
+      opsChiefBridgeOffBadge: 'dsh-chief 待连接',
+      opsChiefBridgeConnectedLine: (ts) =>
+        `dsh-chief.extension/v1 · Pipe A 就绪${ts ? ` · 最近采集 ${ts}` : ''}`,
+      opsChiefBridgeStandbyLine: '未检测到 dsh-chief，仍对外提供 dshGuard 服务与磁盘投影。',
       opsContractPlansTitle: 'L1 / L2 变更单审批队列',
       opsContractNewPlanBtn: '发起变更单',
       opsContractClosePlanBtn: '收起发起',
@@ -1337,85 +1261,6 @@ window.__ModuleLoader__.load({
       return hit ? { name: hit[0], description: hit[1] } : { name: sc.name, description: sc.description }
     }
 
-    // === [module: src/client/components/common.js] ===
-    class GuardErrorBoundary extends React.Component {
-      constructor(props) {
-        super(props)
-        this.state = { error: null }
-      }
-      static getDerivedStateFromError(error) {
-        return { error }
-      }
-      render() {
-        if (this.state.error) {
-          return h(
-            'div',
-            { className: 'dshg-wrap' },
-            h(
-              'div',
-              { className: 'dshg-error' },
-              `DSH Companion Error: ${String(this.state.error.message || this.state.error)}`,
-            ),
-          )
-        }
-        return this.props.children
-      }
-    }
-
-    function BoundaryDisclosure(props) {
-      const { summary, p1, p2, isWin, installerUrl, releaseUrl, t } = props
-      return h(
-        'details',
-        { className: 'dshg-boundary' },
-        h(
-          'summary',
-          null,
-          h('span', null, summary),
-          h(ChevronIcon, { size: 13 }),
-        ),
-        h(
-          'div',
-          { className: 'dshg-boundary-body' },
-          h('div', null, p1),
-          h('div', null, p2),
-          isWin
-            ? h(
-                'div',
-                { className: 'dshg-boundary-links' },
-                h(
-                  'a',
-                  { href: installerUrl, target: '_blank', rel: 'noopener noreferrer' },
-                  t.desktopWinLink,
-                ),
-                h(
-                  'a',
-                  { href: releaseUrl, target: '_blank', rel: 'noopener noreferrer' },
-                  t.desktopReleaseLink,
-                ),
-              )
-            : h('div', { style: { opacity: 0.85 } }, t.desktopNonWinNote),
-        ),
-      )
-    }
-
-    function ToggleSwitch(props) {
-      const { on, disabled, busy, onToggle, title } = props
-      return h(
-        'button',
-        {
-          type: 'button',
-          role: 'switch',
-          'aria-checked': Boolean(on),
-          'aria-label': title,
-          className: 'dshg-switch',
-          'data-on': Boolean(on) ? 'true' : 'false',
-          disabled: Boolean(disabled || busy),
-          onClick: onToggle,
-        },
-        h('span', { className: 'dshg-switch-thumb' }),
-      )
-    }
-
     // === [module: src/client/runtime/store.js] ===
     const store = {
       lang: 'zh',
@@ -1704,6 +1549,513 @@ window.__ModuleLoader__.load({
         throw new Error(buildHttpErrorMessage(res, parsed))
       }
       return json
+    }
+
+    // === [module: src/client/runtime/formatters.js] ===
+    function formatTimeShort(value) {
+      if (!value) return '--'
+      try {
+        const d = typeof value === 'number' ? new Date(value) : new Date(String(value))
+        if (Number.isNaN(d.getTime())) return String(value).slice(0, 16)
+        const now = new Date()
+        const sameDay =
+          d.getFullYear() === now.getFullYear() &&
+          d.getMonth() === now.getMonth() &&
+          d.getDate() === now.getDate()
+        const hh = String(d.getHours()).padStart(2, '0')
+        const mm = String(d.getMinutes()).padStart(2, '0')
+        if (sameDay) return `${hh}:${mm}`
+        return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${hh}:${mm}`
+      } catch {
+        return String(value).slice(0, 16)
+      }
+    }
+
+    function formatCompactNum(v) {
+      const n = Number(v) || 0
+      if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`
+      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+      if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
+      return String(Math.round(n))
+    }
+
+    function formatCommaInt(v) {
+      return Math.round(Number(v) || 0).toLocaleString('en-US')
+    }
+
+    function formatMoney(v, digits = 2, symOverride) {
+      const sym =
+        symOverride ||
+        (store.usagePricingConfig && store.usagePricingConfig.currency === 'CNY'
+          ? '¥'
+          : (store.usageData && store.usageData.currencySymbol) || '$')
+      return `${sym}${(Number(v) || 0).toFixed(digits)}`
+    }
+
+    function formatUsdVal(v, digits = 2) {
+      return formatMoney(v, digits)
+    }
+
+    function formatClockHms(ms) {
+      if (!ms) return '--:--:--'
+      try {
+        const d = new Date(ms)
+        const mm = String(d.getMonth() + 1).padStart(2, '0')
+        const dd = String(d.getDate()).padStart(2, '0')
+        const hh = String(d.getHours()).padStart(2, '0')
+        const mi = String(d.getMinutes()).padStart(2, '0')
+        const ss = String(d.getSeconds()).padStart(2, '0')
+        return store.usageRange === '24h' ? `${hh}:${mi}:${ss}` : `${mm}-${dd} ${hh}:${mi}`
+      } catch {
+        return '--:--:--'
+      }
+    }
+
+    // === [module: src/client/chief-slot.js] ===
+    function guardUiJsonSafe(val) {
+      try {
+        return JSON.parse(JSON.stringify(val))
+      } catch {
+        return {}
+      }
+    }
+
+    function guardUiBuildSnapshot() {
+      const data = store.data || {}
+      const health = data.health || {}
+      const activeProfile = data.activeProfile || health.activeProfile || 'web'
+      const prof = (health.profiles && health.profiles[activeProfile]) || health.profile || {}
+      const usage = store.usageData || null
+      return guardUiJsonSafe({
+        apiVersion: 'dsh-guard.ui/v1',
+        version: data.version || VERSION,
+        activeProfile,
+        healthy: Boolean(health.healthy),
+        issuesCount: Array.isArray(health.issues) ? health.issues.length : 0,
+        brokenLinkCount: Number(prof.brokenLinkCount || 0),
+        contractSummary: data.contractSummary || null,
+        chiefBridge: data.chiefBridge || null,
+        usageSummary: usage
+          ? {
+              range: usage.range || store.usageRange || 'all',
+              sessions: Number(usage.overview?.sessions || 0),
+              totalTokens: Number(usage.overview?.totalTokens || 0),
+              totalCostUsd: Number(usage.costSummary?.totalCostUsd || 0),
+              totalCostCny: Number(usage.costSummary?.totalCostCny || 0),
+              currency: usage.currency || 'USD',
+            }
+          : null,
+        checkedAt: store.checkedAt || data.checkedAt || 0,
+      })
+    }
+
+    function createGuardUiBus() {
+      return Object.freeze({
+        apiVersion: 'dsh-guard.ui/v1',
+        getSnapshot: () => guardUiBuildSnapshot(),
+        subscribe(fn) {
+          if (typeof fn !== 'function') return () => {}
+          const listener = () => {
+            try {
+              fn(guardUiBuildSnapshot())
+            } catch {
+              // Ignore subscriber errors from host or sibling plugins.
+            }
+          }
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+        refresh: () => fetchOverview(true),
+      })
+    }
+
+    function guardUiDetectZh(props) {
+      if (props && props.lang) return String(props.lang).toLowerCase().startsWith('zh')
+      if (store.lang) return store.lang !== 'en'
+      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) {
+        return !String(document.documentElement.lang).toLowerCase().startsWith('en')
+      }
+      return true
+    }
+
+    function ChiefGuardExtensionCard(props) {
+      const [bridgeRes, setBridgeRes] = React.useState(null)
+      const [loading, setLoading] = React.useState(true)
+      const [errMsg, setErrMsg] = React.useState('')
+      const isZh = guardUiDetectZh(props)
+
+      const loadBridge = React.useCallback((forceRefresh = false) => {
+        setLoading(true)
+        setErrMsg('')
+        const qs = forceRefresh ? '?range=24h&refresh=1' : '?range=24h'
+        return fetch(`/${API_BASE}/contract/bridge${qs}`, { credentials: 'same-origin' })
+          .then((res) =>
+            res.json().then((json) => {
+              if (!res.ok || !json || json.ok === false) {
+                throw new Error((json && json.error) || `HTTP ${res.status}`)
+              }
+              return json
+            }),
+          )
+          .then((json) => {
+            setBridgeRes(json)
+            setLoading(false)
+          })
+          .catch((err) => {
+            setErrMsg(err && err.message ? String(err.message) : 'Failed to load bridge snapshot')
+            setLoading(false)
+          })
+      }, [])
+
+      React.useEffect(() => {
+        let cancelled = false
+        setLoading(true)
+        fetch(`/${API_BASE}/contract/bridge?range=24h`, { credentials: 'same-origin' })
+          .then((res) =>
+            res.json().then((json) => {
+              if (!res.ok || !json || json.ok === false) {
+                throw new Error((json && json.error) || `HTTP ${res.status}`)
+              }
+              return json
+            }),
+          )
+          .then((json) => {
+            if (cancelled) return
+            setBridgeRes(json)
+            setLoading(false)
+          })
+          .catch((err) => {
+            if (cancelled) return
+            setErrMsg(err && err.message ? String(err.message) : 'Failed to load bridge snapshot')
+            setLoading(false)
+          })
+        return () => {
+          cancelled = true
+        }
+      }, [])
+
+      const snap = (bridgeRes && bridgeRes.snapshot) || null
+      const health = (snap && snap.health) || null
+      const usage = (snap && snap.usage) || null
+      const contract = (snap && snap.contract) || { pendingPlans: 0, openTickets: 0 }
+      const isHealthy = health ? Boolean(health.healthy) : true
+      const issues = health && Array.isArray(health.issues) ? health.issues.slice(0, 2) : []
+      const ctxMeta = (health && health.context) || null
+      const sym = usage && usage.currency === 'CNY' ? '¥' : '$'
+      const costNum = usage ? (usage.currency === 'CNY' ? usage.totalCostCny : usage.totalCostUsd) : 0
+
+      const cardStyle = {
+        border: '1px solid var(--cui-border, var(--dnb-border, rgba(128,128,128,0.22)))',
+        background: 'var(--cui-card, var(--dnb-card, rgba(128,128,128,0.08)))',
+        color: 'var(--cui-text, var(--dnb-text, inherit))',
+        borderRadius: 10,
+        padding: '10px 12px',
+        marginTop: 8,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+        fontSize: 12,
+      }
+      const pillStyle = (tone) => ({
+        display: 'inline-flex',
+        alignItems: 'center',
+        padding: '2px 7px',
+        borderRadius: 999,
+        fontSize: 10.5,
+        fontWeight: 600,
+        border: '1px solid var(--cui-border, var(--dnb-border, rgba(128,128,128,0.25)))',
+        background:
+          tone === 'ok'
+            ? 'rgba(16, 185, 129, 0.14)'
+            : tone === 'warn'
+              ? 'rgba(245, 158, 11, 0.16)'
+              : 'rgba(128, 128, 128, 0.12)',
+        color:
+          tone === 'ok'
+            ? 'var(--cui-ok, #10b981)'
+            : tone === 'warn'
+              ? 'var(--cui-warn, #f59e0b)'
+              : 'var(--cui-muted, var(--dnb-muted, inherit))',
+      })
+
+      return h(
+        'div',
+        { style: cardStyle, 'data-dsh-guard-chief-card': '1' },
+        h(
+          'div',
+          { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' } },
+          h(
+            'div',
+            { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
+            h('strong', { style: { fontSize: 12.5 } }, isZh ? 'DSH Guard 实时态势' : 'DSH Guard Live Status'),
+            h('span', { style: pillStyle('muted') }, 'dsh-guard.service/v1'),
+            health
+              ? h(
+                  'span',
+                  { style: pillStyle(isHealthy ? 'ok' : 'warn') },
+                  isHealthy
+                    ? isZh
+                      ? '健康'
+                      : 'Healthy'
+                    : isZh
+                      ? `需关注 (${issues.length || health.issues?.length || 1})`
+                      : `Attention (${issues.length || health.issues?.length || 1})`,
+                )
+              : null,
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'dnb-mini-btn',
+              disabled: loading,
+              onClick: () => void loadBridge(true),
+              style: {
+                cursor: loading ? 'wait' : 'pointer',
+                borderRadius: 6,
+                padding: '3px 9px',
+                fontSize: 11,
+                border: '1px solid var(--cui-border, var(--dnb-border, rgba(128,128,128,0.28)))',
+                background: 'transparent',
+                color: 'var(--cui-text, var(--dnb-text, inherit))',
+              },
+            },
+            loading ? (isZh ? '刷新中…' : 'Refreshing…') : isZh ? '刷新态势' : 'Refresh',
+          ),
+        ),
+        errMsg
+          ? h(
+              'div',
+              { style: { fontSize: 11, color: 'var(--cui-warn, #f59e0b)' } },
+              errMsg,
+            )
+          : snap
+            ? h(
+                'div',
+                {
+                  style: {
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+                    gap: 6,
+                    fontSize: 11.5,
+                    color: 'var(--cui-muted, var(--dnb-muted, inherit))',
+                  },
+                },
+                h(
+                  'div',
+                  null,
+                  `${isZh ? '运行端' : 'Profile'}: `,
+                  h('strong', { style: { color: 'var(--cui-text, var(--dnb-text, inherit))' } }, snap.target || snap.activeProfile),
+                ),
+                h(
+                  'div',
+                  null,
+                  `${isZh ? '上下文' : 'Context'}: `,
+                  h(
+                    'strong',
+                    { style: { color: 'var(--cui-text, var(--dnb-text, inherit))' } },
+                    ctxMeta ? `${ctxMeta.level} · ~${formatCompactNum(ctxMeta.estimatedBaseTokens)}` : '--',
+                  ),
+                ),
+                h(
+                  'div',
+                  null,
+                  `${isZh ? '24h 用量' : '24h Usage'}: `,
+                  h(
+                    'strong',
+                    { style: { color: 'var(--cui-text, var(--dnb-text, inherit))' } },
+                    usage ? `${formatCompactNum(usage.totalTokens)} (${sym}${Number(costNum || 0).toFixed(2)})` : '--',
+                  ),
+                ),
+                h(
+                  'div',
+                  null,
+                  `${isZh ? '变更单 / 工单' : 'Plans / Tickets'}: `,
+                  h(
+                    'strong',
+                    { style: { color: 'var(--cui-text, var(--dnb-text, inherit))' } },
+                    `${contract.pendingPlans || 0} / ${contract.openTickets || 0}`,
+                  ),
+                ),
+              )
+            : h(
+                'div',
+                { style: { fontSize: 11, color: 'var(--cui-muted, var(--dnb-muted, inherit))' } },
+                isZh ? '正在读取 DSH Guard 状态…' : 'Loading DSH Guard status…',
+              ),
+        issues.length > 0
+          ? h(
+              'div',
+              { style: { fontSize: 11, color: 'var(--cui-warn, #f59e0b)', lineHeight: 1.4 } },
+              issues.map((msg, idx) => h('div', { key: idx }, `• ${msg}`)),
+            )
+          : null,
+      )
+    }
+
+    // === [module: src/client/components/icons.js] ===
+    function SvgIcon(props) {
+      const size = props.size || 15
+      return h(
+        'svg',
+        {
+          width: size,
+          height: size,
+          viewBox: '0 0 24 24',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          className: props.className || undefined,
+          'aria-hidden': 'true',
+        },
+        props.children,
+      )
+    }
+
+    function GuardIcon(props) {
+      return h(
+        SvgIcon,
+        props,
+        h('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }),
+        h('path', { d: 'm9 12 2 2 4-4' }),
+      )
+    }
+
+    function RefreshIcon(props) {
+      return h(
+        SvgIcon,
+        props,
+        h('path', { d: 'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }),
+        h('path', { d: 'M3 3v5h5' }),
+        h('path', { d: 'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16' }),
+        h('path', { d: 'M16 16h5v5' }),
+      )
+    }
+
+    function SearchIcon(props) {
+      return h(
+        SvgIcon,
+        props,
+        h('circle', { cx: 11, cy: 11, r: 7 }),
+        h('path', { d: 'm20 20-3.5-3.5' }),
+      )
+    }
+
+    function ChevronIcon(props) {
+      return h(
+        SvgIcon,
+        { size: props.size || 13 },
+        h('path', { d: 'm6 9 6 6 6-6' }),
+      )
+    }
+
+    function ExternalIcon(props) {
+      return h(
+        SvgIcon,
+        props,
+        h('path', { d: 'M15 3h6v6' }),
+        h('path', { d: 'M10 14 21 3' }),
+        h('path', { d: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }),
+      )
+    }
+
+    function CheckCircleIcon(props) {
+      return h(
+        SvgIcon,
+        props,
+        h('circle', { cx: 12, cy: 12, r: 9 }),
+        h('path', { d: 'm9 12 2 2 4-4' }),
+      )
+    }
+
+    function LockIcon(props) {
+      return h(
+        SvgIcon,
+        props,
+        h('rect', { x: 4, y: 11, width: 16, height: 10, rx: 2 }),
+        h('path', { d: 'M7 11V7a5 5 0 0 1 10 0v4' }),
+      )
+    }
+
+    // === [module: src/client/components/common.js] ===
+    class GuardErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props)
+        this.state = { error: null }
+      }
+      static getDerivedStateFromError(error) {
+        return { error }
+      }
+      render() {
+        if (this.state.error) {
+          return h(
+            'div',
+            { className: 'dshg-wrap' },
+            h(
+              'div',
+              { className: 'dshg-error' },
+              `DSH Companion Error: ${String(this.state.error.message || this.state.error)}`,
+            ),
+          )
+        }
+        return this.props.children
+      }
+    }
+
+    function BoundaryDisclosure(props) {
+      const { summary, p1, p2, isWin, installerUrl, releaseUrl, t } = props
+      return h(
+        'details',
+        { className: 'dshg-boundary' },
+        h(
+          'summary',
+          null,
+          h('span', null, summary),
+          h(ChevronIcon, { size: 13 }),
+        ),
+        h(
+          'div',
+          { className: 'dshg-boundary-body' },
+          h('div', null, p1),
+          h('div', null, p2),
+          isWin
+            ? h(
+                'div',
+                { className: 'dshg-boundary-links' },
+                h(
+                  'a',
+                  { href: installerUrl, target: '_blank', rel: 'noopener noreferrer' },
+                  t.desktopWinLink,
+                ),
+                h(
+                  'a',
+                  { href: releaseUrl, target: '_blank', rel: 'noopener noreferrer' },
+                  t.desktopReleaseLink,
+                ),
+              )
+            : h('div', { style: { opacity: 0.85 } }, t.desktopNonWinNote),
+        ),
+      )
+    }
+
+    function ToggleSwitch(props) {
+      const { on, disabled, busy, onToggle, title } = props
+      return h(
+        'button',
+        {
+          type: 'button',
+          role: 'switch',
+          'aria-checked': Boolean(on),
+          'aria-label': title,
+          className: 'dshg-switch',
+          'data-on': Boolean(on) ? 'true' : 'false',
+          disabled: Boolean(disabled || busy),
+          onClick: onToggle,
+        },
+        h('span', { className: 'dshg-switch-thumb' }),
+      )
     }
 
     // === [module: src/client/runtime/api-ops.js] ===
@@ -2306,66 +2658,6 @@ window.__ModuleLoader__.load({
           busyKey: '',
           error: translateErrorMessage(err && err.message ? String(err.message) : 'Failed to load usage stats', store.lang),
         })
-      }
-    }
-
-    // === [module: src/client/runtime/formatters.js] ===
-    function formatTimeShort(value) {
-      if (!value) return '--'
-      try {
-        const d = typeof value === 'number' ? new Date(value) : new Date(String(value))
-        if (Number.isNaN(d.getTime())) return String(value).slice(0, 16)
-        const now = new Date()
-        const sameDay =
-          d.getFullYear() === now.getFullYear() &&
-          d.getMonth() === now.getMonth() &&
-          d.getDate() === now.getDate()
-        const hh = String(d.getHours()).padStart(2, '0')
-        const mm = String(d.getMinutes()).padStart(2, '0')
-        if (sameDay) return `${hh}:${mm}`
-        return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${hh}:${mm}`
-      } catch {
-        return String(value).slice(0, 16)
-      }
-    }
-
-    function formatCompactNum(v) {
-      const n = Number(v) || 0
-      if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`
-      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-      if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-      return String(Math.round(n))
-    }
-
-    function formatCommaInt(v) {
-      return Math.round(Number(v) || 0).toLocaleString('en-US')
-    }
-
-    function formatMoney(v, digits = 2, symOverride) {
-      const sym =
-        symOverride ||
-        (store.usagePricingConfig && store.usagePricingConfig.currency === 'CNY'
-          ? '¥'
-          : (store.usageData && store.usageData.currencySymbol) || '$')
-      return `${sym}${(Number(v) || 0).toFixed(digits)}`
-    }
-
-    function formatUsdVal(v, digits = 2) {
-      return formatMoney(v, digits)
-    }
-
-    function formatClockHms(ms) {
-      if (!ms) return '--:--:--'
-      try {
-        const d = new Date(ms)
-        const mm = String(d.getMonth() + 1).padStart(2, '0')
-        const dd = String(d.getDate()).padStart(2, '0')
-        const hh = String(d.getHours()).padStart(2, '0')
-        const mi = String(d.getMinutes()).padStart(2, '0')
-        const ss = String(d.getSeconds()).padStart(2, '0')
-        return store.usageRange === '24h' ? `${hh}:${mi}:${ss}` : `${mm}-${dd} ${hh}:${mi}`
-      } catch {
-        return '--:--:--'
       }
     }
 
@@ -4246,6 +4538,8 @@ window.__ModuleLoader__.load({
           (state.contractSummaryData && state.contractSummaryData.generatedAt) ||
           (data && data.contractSummary && data.contractSummary.summaryUpdatedAt) ||
           ''
+        const chiefBridge = (data && data.chiefBridge) || null
+        const bridgeConnected = Boolean(chiefBridge && chiefBridge.connected)
         return h(
           'div',
           { className: 'dshg-card' },
@@ -4274,6 +4568,22 @@ window.__ModuleLoader__.load({
             ),
           ),
           h('div', { className: 'dshg-sec-sub' }, t.opsContractSub),
+          h(
+            'div',
+            { className: 'dshg-row', style: { marginTop: 2, marginBottom: 2, gap: 6, flexWrap: 'wrap' } },
+            h(
+              'span',
+              { className: 'dshg-badge', 'data-tone': bridgeConnected ? 'ok' : 'muted' },
+              bridgeConnected ? t.opsChiefBridgeOnBadge : t.opsChiefBridgeOffBadge,
+            ),
+            h(
+              'span',
+              { className: 'dshg-mono', style: { fontSize: 11 } },
+              bridgeConnected
+                ? t.opsChiefBridgeConnectedLine(chiefBridge.lastPipeACollectAt ? formatTimeShort(chiefBridge.lastPipeACollectAt) : '')
+                : t.opsChiefBridgeStandbyLine,
+            ),
+          ),
           h('div', { className: 'dshg-mono' }, t.opsContractSummaryLine(summaryTs ? formatTimeShort(summaryTs) : '')),
           state.cardFeedback && state.cardFeedback.contract
             ? h(
@@ -8330,25 +8640,42 @@ window.__ModuleLoader__.load({
       return {
         inject: ['slots', 'sidebarRightTabs'],
         apply(ctx) {
+          try {
+            if (ctx && typeof ctx.provide === 'function') {
+              ctx.provide('dshGuardUi', createGuardUiBus())
+            }
+          } catch {
+            // Ignore if client runtime does not support ctx.provide.
+          }
+
           if (ctx && typeof ctx.effect === 'function') {
             ctx.effect(() => {
               const tabs = typeof ctx.get === 'function' ? ctx.get('sidebarRightTabs') : ctx.sidebarRightTabs
               if (!tabs || typeof tabs.register !== 'function') return undefined
-              return tabs.register({
-                id: SIDE_ID,
-                kind: SIDE_ID,
-                priority: 'extension',
-                title: () => (COPY[store.lang] || COPY.zh).brand,
-                guide: [
-                  {
-                    id: SIDE_ID,
-                    order: 60,
-                    title: () => (COPY[store.lang] || COPY.zh).brand,
-                    description: () => (COPY[store.lang] || COPY.zh).guideDesc,
-                    icon: GuardIcon,
-                  },
-                ],
-              })
+              const cur = typeof tabs.get === 'function' ? tabs.get(SIDE_ID) : null
+              if (cur && cur.id === SIDE_ID) return undefined
+              try {
+                return tabs.register({
+                  id: SIDE_ID,
+                  kind: SIDE_ID,
+                  priority: 'extension',
+                  title: () => (COPY[store.lang] || COPY.zh).brand,
+                  guide: [
+                    {
+                      id: SIDE_ID,
+                      order: 60,
+                      title: () => (COPY[store.lang] || COPY.zh).brand,
+                      description: () => (COPY[store.lang] || COPY.zh).guideDesc,
+                      icon: GuardIcon,
+                    },
+                  ],
+                })
+              } catch (err) {
+                if (/already registered/i.test(String((err && err.message) || err))) {
+                  return undefined
+                }
+                throw err
+              }
             }, 'dsh-guard: right-sidebar tab')
 
             if (ctx.slots && typeof ctx.slots.inject === 'function' && typeof ctx.slots.register === 'function') {
@@ -8363,6 +8690,12 @@ window.__ModuleLoader__.load({
               )
               ctx.slots.inject('main', () =>
                 ctx.slots.register({ name: 'main', key: SIDE_ID, locale: 'zh-CN' }, MainGuardPage),
+              )
+              ctx.slots.inject('chief.settings.extensions', () =>
+                ctx.slots.register(
+                  { name: 'chief.settings.extensions', key: 'dsh-guard-bridge', order: 20 },
+                  ChiefGuardExtensionCard,
+                ),
               )
             }
           }

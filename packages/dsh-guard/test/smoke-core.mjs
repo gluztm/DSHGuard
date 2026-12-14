@@ -87,7 +87,7 @@ export async function runCoreSmoke(fx) {
   assert.equal(reportJson.includes('998877'), false, 'Secret suffix leaked into JSON output!')
   assert.equal(reportText.includes(secretToken), false, 'Secret token leaked into text output!')
   assert.equal(report.guard.installed, true)
-  assert.ok(String(report.guard.installerUrl || '').endsWith('/DSHGuard-Setup-2.5.0.exe'))
+  assert.ok(String(report.guard.installerUrl || '').endsWith('/DSHGuard-Setup-2.5.1.exe'))
 
   // 1b. Missing DSHGuard.exe keeps status summary concise
   const missingGuardReport = inspectHealth({ dshHome, guardHome: join(sandbox, 'nonexistent-guard'), agentsHome, activeProfile: 'web' })
@@ -97,7 +97,7 @@ export async function runCoreSmoke(fx) {
   assert.equal(missingGuardText.includes(secretToken), false)
   const missingOpen = openGuard({ guardHome: join(sandbox, 'nonexistent-guard'), launch: false })
   assert.equal(missingOpen.installed, false)
-  assert.ok(String(missingOpen.installerUrl || '').endsWith('/DSHGuard-Setup-2.5.0.exe'))
+  assert.ok(String(missingOpen.installerUrl || '').endsWith('/DSHGuard-Setup-2.5.1.exe'))
 
   // 1c. Verify SSRF-safe local MCP probing (reachable loopback, dead loopback, remote skipped, missing stdio script)
   const mcpProbe = await probeMcpServers(dshHome, report.extensions, 'web')

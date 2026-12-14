@@ -1,8 +1,8 @@
 export const SIDE_ID = 'dsh-guard'
 export const API_BASE = 'api/dsh-guard'
 export const STYLE_ID = 'dsh-guard-panel-styles-v280'
-export const VERSION = '2.8.0'
-export const DESKTOP_VERSION = '2.5.0'
+export const VERSION = '2.9.0'
+export const DESKTOP_VERSION = '2.5.1'
 export const REPO_FALLBACK = 'https://github.com/gluztm/DSHGuard'
 export const RELEASES_ALL_URL = 'https://github.com/gluztm/DSHGuard/releases'
 export const RELEASE_FALLBACK = `https://github.com/gluztm/DSHGuard/releases/tag/${DESKTOP_VERSION}`

@@ -22,12 +22,15 @@ export async function runCliSmoke(fx) {
       createElement: (...args) => args,
       useState: (init) => [init, () => {}],
       useEffect: () => {},
+      useCallback: (fn) => fn,
       Component: class {},
     }))
     assert.deepEqual(clientPlugin.inject, ['slots', 'sidebarRightTabs'])
     const clientTabs = []
     const clientSlots = []
+    const clientProvided = new Map()
     clientPlugin.apply({
+      provide: (k, v) => { clientProvided.set(k, v) },
       effect: (fn) => { const d = fn(); return typeof d === 'function' ? d : () => {} },
       get: (svc) => (svc === 'sidebarRightTabs' ? { register: (t) => { clientTabs.push(t); return () => {} } } : null),
       slots: {
@@ -36,7 +39,8 @@ export async function runCliSmoke(fx) {
       },
     })
     assert.deepEqual(clientTabs.map((t) => t.id), ['dsh-guard'])
-    assert.deepEqual(clientSlots.map((s) => s.name).sort(), ['main', 'sidebar.panellist', 'sidebar.right.pane.tab'])
+    assert.deepEqual(clientSlots.map((s) => s.name).sort(), ['chief.settings.extensions', 'main', 'sidebar.panellist', 'sidebar.right.pane.tab'])
+    assert.equal(clientProvided.get('dshGuardUi')?.apiVersion, 'dsh-guard.ui/v1')
   } finally {
     if (hadWindow) globalThis.window = prevWindow
     else delete globalThis.window
@@ -54,7 +58,7 @@ export async function runCliSmoke(fx) {
     { encoding: 'utf8' },
   )
   const cliJson = JSON.parse(cliOut)
-  assert.equal(cliJson.companionVersion, '2.8.0')
+  assert.equal(cliJson.companionVersion, '2.9.0')
   assert.equal(cliOut.includes(secretToken), false, 'Secret leaked via CLI!')
 
   const cliDesktopOut = execFileSync(

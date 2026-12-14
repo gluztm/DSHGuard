@@ -124,14 +124,21 @@ import { buildUsageRoutes } from './http/routes-usage.mjs'
 import { buildCoreTools } from './agent/tools-core.mjs'
 import { buildGovernanceTools } from './agent/tools-governance.mjs'
 import { registerGuardCommand } from './agent/slash-guard.mjs'
+import {
+  GUARD_PIPE_A_PROVIDER_ID,
+  GUARD_SATELLITE_ID,
+  GUARD_SERVICE_API_VERSION,
+  attachChiefBridge,
+  createGuardPublicService,
+} from './chief-bridge.mjs'
 
 const name = 'dsh-guard'
 
-function buildRouteTable(ctx, activeProfile = detectActiveProfile({ ctx })) {
+function buildRouteTable(ctx, activeProfile = detectActiveProfile({ ctx }), guardService = null) {
   const hostProfile = normalizeProfileTarget(activeProfile) || 'web'
   return [
-    ...buildCoreRoutes(ctx, hostProfile),
-    ...buildGovernanceRoutes(ctx, hostProfile),
+    ...buildCoreRoutes(ctx, hostProfile, guardService),
+    ...buildGovernanceRoutes(ctx, hostProfile, guardService),
     ...buildUsageRoutes(ctx),
   ]
 }
@@ -152,6 +159,17 @@ export function apply(ctx) {
     activeProfile = detectActiveProfile()
   }
 
+  const guardService = createGuardPublicService({ ctx, activeProfile })
+  try {
+    if (ctx && typeof ctx.provide === 'function') {
+      ctx.provide('dshGuard', guardService)
+    }
+  } catch {
+    // Ignore when test mock ctx does not implement ctx.provide.
+  }
+
+  attachChiefBridge({ ctx, guardService, activeProfile })
+
   ctx.inject(['tools'], (toolsCtx) => {
     const definitions = buildToolDefinitions(ctx, activeProfile)
     const disposers = definitions.map((def) => toolsCtx.tools.register(def))
@@ -167,7 +185,7 @@ export function apply(ctx) {
 
   ctx.inject(['webServer'], (webCtx) => {
     if (!webCtx || !webCtx.webServer || typeof webCtx.webServer.register !== 'function') return
-    for (const route of buildRouteTable(ctx, activeProfile)) {
+    for (const route of buildRouteTable(ctx, activeProfile, guardService)) {
       if (typeof webCtx.effect === 'function') {
         webCtx.effect(() => webCtx.webServer.register(route), `dsh-guard: route ${route.path}`)
       } else {
@@ -283,4 +301,9 @@ export {
   isLocalOrigin,
   sanitizePricingConfig,
   parseDshSessionLogBuffer,
+  GUARD_SERVICE_API_VERSION,
+  GUARD_SATELLITE_ID,
+  GUARD_PIPE_A_PROVIDER_ID,
+  createGuardPublicService,
+  attachChiefBridge,
 }

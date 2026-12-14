@@ -19,6 +19,8 @@ export function renderOpsContractCard(ctx) {
       (state.contractSummaryData && state.contractSummaryData.generatedAt) ||
       (data && data.contractSummary && data.contractSummary.summaryUpdatedAt) ||
       ''
+    const chiefBridge = (data && data.chiefBridge) || null
+    const bridgeConnected = Boolean(chiefBridge && chiefBridge.connected)
     return h(
       'div',
       { className: 'dshg-card' },
@@ -47,6 +49,22 @@ export function renderOpsContractCard(ctx) {
         ),
       ),
       h('div', { className: 'dshg-sec-sub' }, t.opsContractSub),
+      h(
+        'div',
+        { className: 'dshg-row', style: { marginTop: 2, marginBottom: 2, gap: 6, flexWrap: 'wrap' } },
+        h(
+          'span',
+          { className: 'dshg-badge', 'data-tone': bridgeConnected ? 'ok' : 'muted' },
+          bridgeConnected ? t.opsChiefBridgeOnBadge : t.opsChiefBridgeOffBadge,
+        ),
+        h(
+          'span',
+          { className: 'dshg-mono', style: { fontSize: 11 } },
+          bridgeConnected
+            ? t.opsChiefBridgeConnectedLine(chiefBridge.lastPipeACollectAt ? formatTimeShort(chiefBridge.lastPipeACollectAt) : '')
+            : t.opsChiefBridgeStandbyLine,
+        ),
+      ),
       h('div', { className: 'dshg-mono' }, t.opsContractSummaryLine(summaryTs ? formatTimeShort(summaryTs) : '')),
       state.cardFeedback && state.cardFeedback.contract
         ? h(

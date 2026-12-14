@@ -5,8 +5,8 @@ import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { detectActiveProfile, normalizeProfileTarget } from '../governance.mjs'
 
-export const PACKAGE_VERSION = '2.8.0';
-export const DESKTOP_RELEASE_VERSION = '2.5.0';
+export const PACKAGE_VERSION = '2.9.0';
+export const DESKTOP_RELEASE_VERSION = '2.5.1';
 export const REPO_URL = 'https://github.com/gluztm/DSHGuard';
 export const RELEASE_URL = `https://github.com/gluztm/DSHGuard/releases/tag/${DESKTOP_RELEASE_VERSION}`;
 export const INSTALLER_URL = `https://github.com/gluztm/DSHGuard/releases/download/${DESKTOP_RELEASE_VERSION}/DSHGuard-Setup-${DESKTOP_RELEASE_VERSION}.exe`;

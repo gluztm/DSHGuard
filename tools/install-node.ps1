@@ -253,15 +253,25 @@ if (-not $Force) {
     }
 }
 
-# ② 取最新 LTS 版本号（官方源取不到就用国内镜像兜底）
+# ② 取满足 DSH 0.3.0 最低基线（^24.22.3 || >=26.13.1）的最新 LTS 版本号（官方源取不到就用国内镜像兜底）
+function Test-NodeMinForDsh([string]$verTag) {
+    if ($verTag -match '^v?(\d+)\.(\d+)\.(\d+)') {
+        $maj = [int]$Matches[1]; $min = [int]$Matches[2]; $pat = [int]$Matches[3]
+        if ($maj -gt 26) { return $true }
+        if ($maj -eq 26) { return ($min -gt 13) -or ($min -eq 13 -and $pat -ge 1) }
+        if ($maj -eq 24) { return ($min -gt 22) -or ($min -eq 22 -and $pat -ge 3) }
+    }
+    return $false
+}
+
 $version = $null
 try {
     Say "正在查询最新长期支持版本…"
     $index = Invoke-RestMethod -Uri "https://nodejs.org/dist/index.json" -TimeoutSec 30
-    $lts = $index | Where-Object { $_.lts } | Select-Object -First 1
+    $lts = $index | Where-Object { $_.lts -and (Test-NodeMinForDsh $_.version) } | Select-Object -First 1
     if ($lts) { $version = $lts.version }
 } catch { }
-if (-not $version) { $version = "v22.21.0" }
+if (-not $version) { $version = "v24.22.3" }
 Say "将安装：Node.js $version（长期支持版）"
 
 # ③ 下载（官方源失败自动换镜像）

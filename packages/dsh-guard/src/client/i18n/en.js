@@ -265,6 +265,11 @@ export const COPY_EN = {
   opsContractSub: 'Standardized interface for coordinator agents & the native desktop app: sync health-summary.json, approve L1/L2 change plans, and escalate out-of-band tickets.',
   opsContractSyncBtn: 'Sync Health Summary',
   opsContractSummaryLine: (ts) => (ts ? `Last synced: ${ts}` : 'Summary projection auto-syncs on load and mutations.'),
+  opsChiefBridgeOnBadge: 'dsh-chief Linked',
+  opsChiefBridgeOffBadge: 'dsh-chief Standby',
+  opsChiefBridgeConnectedLine: (ts) =>
+    `dsh-chief.extension/v1 · Pipe A ready${ts ? ` · Last collect ${ts}` : ''}`,
+  opsChiefBridgeStandbyLine: 'dsh-chief not active; dshGuard service & disk summary remain available.',
   opsContractPlansTitle: 'L1 / L2 Change Plans',
   opsContractNewPlanBtn: 'New Change Plan',
   opsContractClosePlanBtn: 'Close Form',

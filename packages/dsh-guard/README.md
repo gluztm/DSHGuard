@@ -1,8 +1,8 @@
 # @gluztm/dsh-guard
 
-> 面向 **DeepSeek Harness (DSH)** 的跨平台运行时底座治理与伴生控制面板（`v2.8.0`）：无需额外安装独立软件，**自动识别当前宿主运行端（桌面端仅看 `desktop`、Web 端仅看 `web`）**，直接在 Web 侧边栏与 CLI 内完成 **本机用量统计看板（4 维可交互 KPI / 互动柱状分布图 Tokens·成本·请求与 24 时·7 天·30 天·12 周切换 / L0–L3 渐进式披露抽屉 / 请求日志与模型成本对比）**、**健康巡检与断链自愈**、**无密钥模型路由健康矩阵与单模型启停/参数微调**、**宿主安全基线体检与脱敏环境蓝图迁移**、**标准态势投影 / L1-L2 变更单审批 / 带外工单升级契约**、**插件/MCP 启停与超时调优及本地探活**、**工作流场景一键切换**、**按需 `web` ↔ `desktop` 配置无损合并**、**DSH 存储热力可逆回收与脱敏日志雷达**、**上下文与 Skills 可见性治理**、**`.credentials.yaml` 单向盲写** 及 **本地配置快照置顶 + 脱敏审计回滚**。
+> 面向 **DeepSeek Harness (DSH)** 的跨平台运行时底座治理与伴生控制面板（`v2.9.0`，已全面适配 **DSH `0.3.x / 0.4.x`**（已验证 `0.4.0-rc.1`）并支持 **`dsh-chief 4.0` 双向联动**；联动卡片挂载于参谋长专家设置与 DIY 工坊的 `chief.settings.extensions` 槽位）：无需额外安装独立软件，**自动识别当前宿主运行端（桌面端仅看 `desktop`、Web 端仅看 `web`）**，直接在 Web 侧边栏与 CLI 内完成 **本机用量统计看板（4 维可交互 KPI / 互动柱状分布图 Tokens·成本·请求与 24 时·7 天·30 天·12 周切换 / L0–L3 渐进式披露抽屉 / 请求日志与模型成本对比）**、**健康巡检与断链自愈**、**无密钥模型路由健康矩阵与单模型启停/参数微调**、**宿主安全基线体检与脱敏环境蓝图迁移**、**标准态势投影 / L1-L2 变更单审批 / 带外工单升级契约与 `dsh-chief.extension/v1` 实时双向桥接**、**插件/MCP 启停与超时调优及本地探活**、**工作流场景一键切换**、**按需 `web` ↔ `desktop` 配置无损合并**、**DSH 存储热力可逆回收与脱敏日志雷达**、**上下文与 Skills 可见性治理**、**`.credentials.yaml` 单向盲写** 及 **本地配置快照置顶 + 脱敏审计回滚**。
 
-[English Documentation](./README.en.md) · [GitHub 仓库](https://github.com/gluztm/DSHGuard) · [演进计划书](https://github.com/gluztm/DSHGuard/blob/main/docs/ROADMAP-COMPANION.md) · [Releases](https://github.com/gluztm/DSHGuard/releases/tag/2.5.0)
+[English Documentation](./README.en.md) · [GitHub 仓库](https://github.com/gluztm/DSHGuard) · [演进计划书](https://github.com/gluztm/DSHGuard/blob/main/docs/ROADMAP-COMPANION.md) · [Releases](https://github.com/gluztm/DSHGuard/releases/tag/2.5.1)
 
 ![@gluztm/dsh-guard 侧边栏实景：插件启停、凭据盲写与快照回滚](https://raw.githubusercontent.com/gluztm/DSHGuard/main/docs/screenshots/242-companion-sidebar.png)
 
@@ -52,7 +52,7 @@
 
 ## 技术与安全边界说明（何时需要原生桌面端）
 
-本伴生插件已经覆盖当前运行端的日常巡检、扩展与上下文治理、MCP 本地探活、密钥盲写与配置快照回滚需求；以下能力由于操作系统或安全架构限制，**无法在运行中的 DSH Node 宿主插件内部安全实现**，仅在独立进程外原生程序 **[DSHGuard Desktop (Windows)](https://github.com/gluztm/DSHGuard/releases/tag/2.5.0)** 中提供：
+本伴生插件已经覆盖当前运行端的日常巡检、扩展与上下文治理、MCP 本地探活、密钥盲写与配置快照回滚需求；以下能力由于操作系统或安全架构限制，**无法在运行中的 DSH Node 宿主插件内部安全实现**，仅在独立进程外原生程序 **[DSHGuard Desktop (Windows)](https://github.com/gluztm/DSHGuard/releases/tag/2.5.1)** 中提供：
 
 | 能力领域 | 伴生插件内置能力 | 仅独立原生桌面端提供（及原因） |
 | :--- | :--- | :--- |
@@ -61,7 +61,7 @@
 | **系统级备份恢复** | YAML/JSON 配置文件实时对比、置顶保护与白名单回滚 | **整包扩展目录 ZIP 归档 + 主程序崩溃带外恢复**：涵盖整套 `node_modules` 与主程序启停的重型恢复必须脱离 DSH 宿主进程独立调度。 |
 
 - 若本机已安装 Windows 原生桌面端，插件右上角会自动显示「打开桌面端」快捷入口。
-- 仅需要上述带外桌面功能时，可在 [GitHub Release v2.5.0](https://github.com/gluztm/DSHGuard/releases/tag/2.5.0) 获取 [DSHGuard-Setup-2.5.0.exe](https://github.com/gluztm/DSHGuard/releases/download/2.5.0/DSHGuard-Setup-2.5.0.exe)（源码可审计，基于 .NET 10 + WPF 原生构建）。
+- 仅需要上述带外桌面功能时，可在 [GitHub Release v2.5.1](https://github.com/gluztm/DSHGuard/releases/tag/2.5.1) 获取 [DSHGuard-Setup-2.5.1.exe](https://github.com/gluztm/DSHGuard/releases/download/2.5.1/DSHGuard-Setup-2.5.1.exe)（源码可审计，基于 .NET 10 + WPF 原生构建）。
 
 ## 许可协议
 

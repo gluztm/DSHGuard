@@ -11,9 +11,53 @@ export function sendJson(res, status, value) {
   res.end(body)
 }
 
-export function isRequestAllowed(ctx, req, res) {
+function checkPeerScope(res, peerObj) {
+  if (peerObj.signal && typeof peerObj.signal === 'object' && peerObj.signal.aborted) {
+    sendJson(res, 401, { ok: false, error: 'unauthorized' })
+    return false
+  }
+  if (
+    peerObj.principal &&
+    typeof peerObj.principal === 'object' &&
+    peerObj.principal.kind !== undefined &&
+    peerObj.principal.kind !== 'owner'
+  ) {
+    sendJson(res, 403, { ok: false, error: 'forbidden' })
+    return false
+  }
+  return true
+}
+
+export function isRequestAllowed(ctx, req, res, peer = undefined) {
+  if (peer && typeof peer === 'object') {
+    return checkPeerScope(res, peer)
+  }
   try {
     const connection = typeof ctx.get === 'function' ? ctx.get('connection') : null
+    if (connection && typeof connection.admit === 'function') {
+      const admission = connection.admit({
+        headers: (req && req.headers) || {},
+        ...(req && typeof req.url === 'string' ? { url: req.url } : {}),
+        ...(req && req.socket ? { socket: req.socket } : {}),
+      })
+      if (!admission || typeof admission !== 'object') {
+        sendJson(res, 403, { ok: false, error: 'forbidden' })
+        return false
+      }
+      if ('rejection' in admission && admission.rejection) {
+        const code = Number(admission.rejection) || 403
+        sendJson(res, code, {
+          ok: false,
+          error: code === 401 ? 'unauthorized' : 'forbidden',
+        })
+        return false
+      }
+      if (admission.peer && typeof admission.peer === 'object') {
+        return checkPeerScope(res, admission.peer)
+      }
+      sendJson(res, 403, { ok: false, error: 'forbidden' })
+      return false
+    }
     if (connection && typeof connection.requestRejection === 'function') {
       const rejection = connection.requestRejection({ headers: (req && req.headers) || {} })
       if (rejection) {
@@ -81,9 +125,11 @@ export async function readJsonBody(req, maxBytes = MAX_JSON_BYTES) {
 
 export function makeGetRoute(ctx, routePath, handler) {
   return {
+    kind: 'exact',
+    auth: 'required',
     path: `${API_BASE}${routePath}`,
-    handler: async (req, res) => {
-      if (!isRequestAllowed(ctx, req, res)) return
+    handler: async (req, res, peer) => {
+      if (!isRequestAllowed(ctx, req, res, peer)) return
       const method = String((req && req.method) || 'GET').toUpperCase()
       if (method !== 'GET' && method !== 'HEAD') {
         sendJson(res, 405, { ok: false, error: 'method_not_allowed' })
@@ -91,7 +137,7 @@ export function makeGetRoute(ctx, routePath, handler) {
       }
       try {
         const parsedUrl = new URL(String((req && req.url) || routePath), 'http://127.0.0.1')
-        const result = await handler(parsedUrl.searchParams, req)
+        const result = await handler(parsedUrl.searchParams, req, peer)
         if (result && result.ok === false) {
           sendJson(res, 400, result)
           return
@@ -110,9 +156,11 @@ export function makeGetRoute(ctx, routePath, handler) {
 export function makePostRoute(ctx, routePath, handler, options = {}) {
   const maxBytes = Number(options.maxBytes) > 0 ? Number(options.maxBytes) : MAX_JSON_BYTES
   return {
+    kind: 'exact',
+    auth: 'required',
     path: `${API_BASE}${routePath}`,
-    handler: async (req, res) => {
-      if (!isRequestAllowed(ctx, req, res)) return
+    handler: async (req, res, peer) => {
+      if (!isRequestAllowed(ctx, req, res, peer)) return
       const method = String((req && req.method) || '').toUpperCase()
       if (method !== 'POST') {
         sendJson(res, 405, { ok: false, error: 'method_not_allowed' })
@@ -129,7 +177,7 @@ export function makePostRoute(ctx, routePath, handler, options = {}) {
         return
       }
       try {
-        const result = await handler(body)
+        const result = await handler(body, req, peer)
         if (result && result.ok === false) {
           sendJson(res, 400, result)
           return

@@ -5,6 +5,26 @@
 
 版本号规则：前两位是发布号（1.0 是首个发布版），同一次发布内的小修改累加第三位。
 
+## [2.5.1] - 2026-12-28
+
+### 桌面端 2.5.1（DSH 0.3.x / 0.4.x 兼容升级）
+
+#### 变更与修复
+- **桌面端更新渠道收敛与 0.3.x / 0.4.x 安装源兼容（`MainWindow.DesktopSide.cs`）**：将默认更新渠道从 `nightly` 收敛为 `stable`，并新增 `ResolveDesktopFeedTarget` 从桌面版 `resources/app-update.yml` 校验读取渠道与更新源（严格限制 `https` + `download.deepseek.com` 白名单，防外域篡改）；新增 `DesktopInstallerUrlsFor` 支持 DSH `0.3.x / 0.4.x`（已验证 `0.4.0-rc.1`）的 `/dsh-desk/bin/win-x64/{channel}/` 子目录候选直链并保留 `0.2.x` 根路径兜底。
+- **Node.js 运行时安装基线升至 `>= 24.22.3`（`tools/install-node.ps1`）**：新增 `Test-NodeMinForDsh` 筛选满足 DSH `0.3.x / 0.4.x` 要求（`^24.22.3 || >=26.13.1`）的最新 LTS 版本，并将离线兜底版本由 `v22.21.0` 升级至 `v24.22.3`（同步至 `installer/payload/Tools/install-node.ps1`）。
+- **自检回归扩充（`SelfTest.AuditFixes.cs`）**：新增 DSH `0.3.0` 与 `0.4.0-rc.1` `stable.yml` 清单解析、`DesktopInstallerUrlsFor` 候选直链、`ResolveDesktopFeedTarget` 安全回退及 `<0.5.0-0` 兼容区间共 4 组回归验证（共 1202 项，1199 PASS / 0 FAIL / 3 SKIP）。
+
+### 伴生插件 `@gluztm/dsh-guard` v2.9.0（`dsh-chief 4.0` 双向联动 + DSH 0.3.x / 0.4.x 兼容）
+
+#### 新增
+- **`dsh-chief`（含 `4.0`）零耦合双向联动（`lib/chief-bridge.mjs`、`src/client/chief-slot.js`）**：
+  - 对外注册进程内只读服务 `ctx.provide('dshGuard', guardService)`（`dsh-guard.service/v1`），提供纯脱敏健康/用量/路由/基线摘要、变更单/工单查询、紧凑态势简报 `formatBriefForCoordinator`（≤ 320 字符）及状态订阅与缓存失效联动。
+  - 通过 `ctx.inject(['dshChief'])` 自动对接 `dsh-chief.extension/v1`（注册 `dsh-guard` 卫星、注册 Pipe A `dsh-guard:status` 上下文提供者、订阅 `chiefEvents` 触发节流落盘保鲜与缓存失效、卸载完整清理），已验证正/逆序双序装配与 `dsh-chief 4.0` 互通。
+  - 新增鉴权路由 `GET /api/dsh-guard/contract/bridge`（共 43 条 HTTP 路由），并在前端「开放治理协同」卡片展示 `dsh-chief` 联动状态徽章；同步注册 `dshGuardUi`（`dsh-guard.ui/v1`）并向 `chief.settings.extensions` Child Slot（位于参谋长专家模式设置与 DIY 工坊）挂载实时态势卡片。
+
+#### 变更与修复
+- **DSH `0.3.x / 0.4.x` 全链路协议兼容**：放宽 `package.json` 兼容区间至 `dsh: >=0.1.5-rc.1 <0.5.0-0` 与 `@deepseek-ai/dsh-tools: >=0.1.0-rc.6 <0.5.0`（已验证 `0.4.0-rc.1`）；全部 43 条路由显式声明 `kind: 'exact'` 与 `auth: 'required'`，并在 `isRequestAllowed` 中兼容 `peer` 注入、`connection.admit()`（DSH `0.3.x / 0.4.x`）与 `connection.requestRejection()`（旧版）三代鉴权；`sidebarRightTabs.register` 增加 HMR 重复注册幂等防护。
+
 ## [2.5.0] - 2026-12-09
 
 ### 桌面端 2.5.0 重大升级

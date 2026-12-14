@@ -117,6 +117,65 @@ public static partial class SelfTest
             MainWindow.ParseDesktopFeed("version: 1\npath: ../x.exe\n") == null,
             "");
 
+        // DSH 0.3.0 stable.yml + app-update.yml 渠道解析 + 候选直链回归
+        const string feed030 =
+            "version: 0.3.0-rc.1\nfiles:\n  - url: >-\n      https://download.deepseek.com/dsh-desk/bin/win-x64/stable/deepseek-harness-0.3.0-rc.1-win-x64.exe\n" +
+            "    size: 311474648\n    sha512: >-\n      QUJD\npath: >-\n  https://download.deepseek.com/dsh-desk/bin/win-x64/stable/deepseek-harness-0.3.0-rc.1-win-x64.exe\n" +
+            "sha512: >-\n  QUJD\n";
+        var f030 = MainWindow.ParseDesktopFeed(feed030);
+        check("DSH 0.3.0 · stable.yml 清单解析含 channel 子目录与文件名",
+            f030 != null && f030.Value.Version == "0.3.0-rc.1" &&
+            f030.Value.Url == "https://download.deepseek.com/dsh-desk/bin/win-x64/stable/deepseek-harness-0.3.0-rc.1-win-x64.exe" &&
+            f030.Value.Path == "deepseek-harness-0.3.0-rc.1-win-x64.exe",
+            f030?.ToString() ?? "null");
+
+        var urls030 = MainWindow.DesktopInstallerUrlsFor("0.3.0-rc.1", "stable");
+        check("DSH 0.3.0 · 桌面版候选直链优先 stable 子目录并保留历史根路径兜底",
+            urls030.Count == 2 &&
+            urls030[0] == "https://download.deepseek.com/dsh-desk/bin/win-x64/stable/deepseek-harness-0.3.0-rc.1-win-x64.exe" &&
+            urls030[1] == "https://download.deepseek.com/dsh-desk/bin/win-x64/deepseek-harness-0.3.0-rc.1-win-x64.exe" &&
+            MainWindow.DesktopInstallerUrlsFor("../bad", "stable").Count == 0,
+            string.Join(" | ", urls030));
+
+        const string feed040 =
+            "version: 0.4.0-rc.1\nfiles:\n  - url: >-\n      https://download.deepseek.com/dsh-desk/bin/win-x64/stable/deepseek-harness-0.4.0-rc.1-win-x64.exe\n" +
+            "    size: 313304568\n    sha512: >-\n      QUJD\npath: >-\n  https://download.deepseek.com/dsh-desk/bin/win-x64/stable/deepseek-harness-0.4.0-rc.1-win-x64.exe\n" +
+            "sha512: >-\n  QUJD\n";
+        var f040 = MainWindow.ParseDesktopFeed(feed040);
+        var urls040 = MainWindow.DesktopInstallerUrlsFor("0.4.0-rc.1", "stable");
+        check("DSH 0.4.0 · stable.yml 清单解析、候选直链与 <0.5.0-0 兼容区间匹配",
+            f040 != null && f040.Value.Version == "0.4.0-rc.1" &&
+            f040.Value.Url == "https://download.deepseek.com/dsh-desk/bin/win-x64/stable/deepseek-harness-0.4.0-rc.1-win-x64.exe" &&
+            f040.Value.Path == "deepseek-harness-0.4.0-rc.1-win-x64.exe" &&
+            urls040.Count == 2 &&
+            urls040[0] == "https://download.deepseek.com/dsh-desk/bin/win-x64/stable/deepseek-harness-0.4.0-rc.1-win-x64.exe" &&
+            VersionInfo.Satisfies(">=0.1.5-rc.1 <0.5.0-0", "0.4.0-rc.1") &&
+            !VersionInfo.Satisfies(">=0.1.5-rc.1 <0.5.0-0", "0.5.0-rc.1"),
+            $"{f040?.ToString() ?? "null"} | urls={string.Join(" | ", urls040)}");
+
+        {
+            string tmpApp = Path.Combine(Path.GetTempPath(), "dshguard-selftest-feed-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var defTarget = MainWindow.ResolveDesktopFeedTarget(tmpApp);
+                Directory.CreateDirectory(Path.Combine(tmpApp, "resources"));
+                File.WriteAllText(Path.Combine(tmpApp, "resources", "app-update.yml"),
+                    "provider: generic\nurl: https://download.deepseek.com/dsh-desk/feeds/win-x64/\nchannel: nightly\n");
+                var customTarget = MainWindow.ResolveDesktopFeedTarget(tmpApp);
+                File.WriteAllText(Path.Combine(tmpApp, "resources", "app-update.yml"),
+                    "url: https://evil.example/feeds/\nchannel: ../bad\n");
+                var safeFallback = MainWindow.ResolveDesktopFeedTarget(tmpApp);
+                check("DSH 0.3.0 · ResolveDesktopFeedTarget 默认 stable、可识别合法 app-update.yml 并拦截外域篡改",
+                    defTarget.Channel == "stable" &&
+                    customTarget.Channel == "nightly" &&
+                    customTarget.FeedUrl == "https://download.deepseek.com/dsh-desk/feeds/win-x64/" &&
+                    safeFallback.Channel == "stable" &&
+                    safeFallback.FeedUrl == "https://download.deepseek.com/dsh-desk/feeds/win-x64/",
+                    $"def={defTarget} custom={customTarget} fallback={safeFallback}");
+            }
+            finally { try { if (Directory.Exists(tmpApp)) Directory.Delete(tmpApp, true); } catch { } }
+        }
+
         // ── H5 供应链策略只在被拦下时才放开 ──
         check("审计 H5 · 只有明确的策略报错才触发放开重试；网络 / 404 / 构建失败不触发",
             PluginManager.LooksLikeSupplyChainBlock("ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION  4 lockfile entries failed verification") &&

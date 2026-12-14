@@ -29,7 +29,54 @@ public partial class MainWindow
 {
     /// <summary>官方桌面版更新源（来自 app-update.yml 的 url + channel）。</summary>
     private const string DesktopFeedUrl = "https://download.deepseek.com/dsh-desk/feeds/win-x64/";
-    private const string DesktopFeedChannel = "nightly";
+    private const string DesktopFeedChannel = "stable";
+
+    private static bool IsValidFeedChannel(string? channel)
+    {
+        if (string.IsNullOrWhiteSpace(channel)) return false;
+        string c = channel!.Trim();
+        if (c.Length == 0 || c.Length > 32) return false;
+        foreach (char ch in c)
+            if (!(char.IsAsciiLetterOrDigit(ch) || ch == '-' || ch == '_')) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// 从桌面版安装目录下的 <c>resources/app-update.yml</c> 解析更新源与通道，
+    /// 经过严格主机白名单校验（仅允许 https + <see cref="DesktopDownloadHost"/>），不合格则回退默认值。
+    /// </summary>
+    internal static (string FeedUrl, string Channel) ResolveDesktopFeedTarget(string? installDir)
+    {
+        string feedUrl = DesktopFeedUrl;
+        string channel = DesktopFeedChannel;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(installDir)) return (feedUrl, channel);
+            string ymlPath = Path.Combine(installDir!.Trim().Trim('"'), "resources", "app-update.yml");
+            if (!File.Exists(ymlPath)) return (feedUrl, channel);
+
+            string rawUrl = "", rawChannel = "";
+            foreach (var (indent, key, val) in FlattenFeedYaml(File.ReadAllText(ymlPath)))
+            {
+                if (indent != 0) continue;
+                if (key.Equals("url", StringComparison.OrdinalIgnoreCase)) rawUrl = val;
+                else if (key.Equals("channel", StringComparison.OrdinalIgnoreCase)) rawChannel = val;
+            }
+
+            if (Uri.TryCreate(rawUrl, UriKind.Absolute, out var u)
+                && u.Scheme == Uri.UriSchemeHttps
+                && string.Equals(u.Host, DesktopDownloadHost, StringComparison.OrdinalIgnoreCase)
+                && string.IsNullOrEmpty(u.Query) && string.IsNullOrEmpty(u.Fragment))
+            {
+                feedUrl = u.AbsoluteUri.TrimEnd('/') + "/";
+            }
+
+            if (IsValidFeedChannel(rawChannel))
+                channel = rawChannel.Trim();
+        }
+        catch (Exception ex) { Logger.LogError("ResolveDesktopFeedTarget", ex, GuardTarget.Desktop); }
+        return (feedUrl, channel);
+    }
 
     /// <summary>桌面版主程序完整路径；未装时为空串（判据仍只此一处：<see cref="GuardPaths.DesktopExeFound"/>）。</summary>
     internal static string DesktopExePath
@@ -429,10 +476,38 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// 逐个 HEAD 探测「这个版本的安装包在官方源还在不在」，收满 <paramref name="want"/> 个或探完为止。
-    /// 单个探测失败（网络抖动/404）只跳过该版本，不抛。历史安装包实测长期保留（见 <see cref="DesktopInstallerUrlFor"/>）。
+    /// 返回桌面版指定版本的所有合法安装包候选直链（0.3.0+ 按渠道子目录存放，0.2.x 位于根目录），按优先级去重保序。
     /// </summary>
-    private static async Task<List<string>> ProbeDesktopInstallersAsync(IEnumerable<string> versions, int want)
+    internal static List<string> DesktopInstallerUrlsFor(string? version, string? channel = null)
+    {
+        var urls = new List<string>();
+        string rootUrl = DesktopInstallerUrlFor(version);
+        if (rootUrl.Length == 0) return urls;
+
+        string escapedVer = Uri.EscapeDataString(version!.Trim());
+        void Add(string u)
+        {
+            if (u.Length > 0 && !urls.Contains(u, StringComparer.OrdinalIgnoreCase)) urls.Add(u);
+        }
+
+        if (IsValidFeedChannel(channel))
+        {
+            string ch = channel!.Trim();
+            Add($"https://{DesktopDownloadHost}/dsh-desk/bin/win-x64/{Uri.EscapeDataString(ch)}/deepseek-harness-{escapedVer}-win-x64.exe");
+            if (!ch.Equals(DesktopFeedChannel, StringComparison.OrdinalIgnoreCase))
+                Add($"https://{DesktopDownloadHost}/dsh-desk/bin/win-x64/{DesktopFeedChannel}/deepseek-harness-{escapedVer}-win-x64.exe");
+        }
+        else
+        {
+            Add($"https://{DesktopDownloadHost}/dsh-desk/bin/win-x64/{DesktopFeedChannel}/deepseek-harness-{escapedVer}-win-x64.exe");
+        }
+
+        Add(rootUrl);
+        return urls;
+    }
+
+    private static async Task<List<string>> ProbeDesktopInstallersAsync(
+        IEnumerable<string> versions, int want, string? channel = null)
     {
         var ok = new List<string>();
         try
@@ -442,15 +517,21 @@ public partial class MainWindow
             foreach (var v in versions)
             {
                 if (ok.Count >= want) break;
-                string url = DesktopInstallerUrlFor(v);
-                if (url.Length == 0) continue;
-                try
+                var candidates = DesktopInstallerUrlsFor(v, channel);
+                foreach (var url in candidates)
                 {
-                    using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Head, url);
-                    using var resp = await http.SendAsync(req);
-                    if (resp.StatusCode == System.Net.HttpStatusCode.OK) ok.Add(v);
+                    try
+                    {
+                        using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Head, url);
+                        using var resp = await http.SendAsync(req);
+                        if (resp.StatusCode == System.Net.HttpStatusCode.OK)
+                        {
+                            ok.Add(v);
+                            break;
+                        }
+                    }
+                    catch { /* 单个地址探不到就试下一候选，不挡住整张列表 */ }
                 }
-                catch { /* 单个版本探不到就跳过，不挡住整张列表 */ }
             }
         }
         catch (Exception ex) { Logger.LogError("ProbeDesktopInstallersAsync", ex, GuardTarget.Desktop); }
@@ -496,11 +577,12 @@ public partial class MainWindow
         try
         {
             string installed = DesktopDetector.ReadVersion(GuardPaths.DesktopInstallDir);
+            var (_, feedChannel) = ResolveDesktopFeedTarget(GuardPaths.DesktopInstallDir);
             string feedLatest = "";
             try { feedLatest = (await QueryDesktopFeedAsync())?.Version ?? ""; } catch { }
             var npm = await PluginManager.FetchNpmVersionsAsync(DesktopNpmPackage, GuardTarget.Desktop, 12);
             var merged = MergeDesktopVersionChoices(installed, feedLatest, npm, 12);
-            var available = await ProbeDesktopInstallersAsync(merged, 8);
+            var available = await ProbeDesktopInstallersAsync(merged, 8, feedChannel);
 
             await Dispatcher.InvokeAsync(() =>
             {
@@ -570,8 +652,9 @@ public partial class MainWindow
     /// </summary>
     private async Task InstallDesktopVersionAsync(string version)
     {
-        string url = DesktopInstallerUrlFor(version);
-        if (url.Length == 0)
+        var (_, feedChannel) = ResolveDesktopFeedTarget(GuardPaths.DesktopInstallDir);
+        var candidateUrls = DesktopInstallerUrlsFor(version, feedChannel);
+        if (candidateUrls.Count == 0)
         {
             GuardDialog.Show($"「{version}」不是可用的版本号，已取消。", "切换桌面版版本", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -585,10 +668,23 @@ public partial class MainWindow
             using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(30) })
             {
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("DSHGuard");
-                using var resp = await http.GetAsync(url, System.Net.Http.HttpCompletionOption.ResponseHeadersRead);
-                resp.EnsureSuccessStatusCode();
-                await using var fs = File.Create(file);
-                await resp.Content.CopyToAsync(fs);
+                bool got = false;
+                Exception? lastErr = null;
+                foreach (var url in candidateUrls)
+                {
+                    using var resp = await http.GetAsync(url, System.Net.Http.HttpCompletionOption.ResponseHeadersRead);
+                    if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
+                    {
+                        lastErr = new System.Net.Http.HttpRequestException($"Response status code does not indicate success: 404 ({url}).");
+                        continue;
+                    }
+                    resp.EnsureSuccessStatusCode();
+                    await using var fs = File.Create(file);
+                    await resp.Content.CopyToAsync(fs);
+                    got = true;
+                    break;
+                }
+                if (!got) throw lastErr ?? new IOException($"官方源未找到桌面版 {version} 安装包");
             }
             var fi = new FileInfo(file);
             if (!fi.Exists || fi.Length == 0) throw new IOException("下载到的安装包为空");
@@ -952,11 +1048,23 @@ public partial class MainWindow
     {
         try
         {
+            var (feedUrl, channel) = ResolveDesktopFeedTarget(GuardPaths.DesktopInstallDir);
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("DSHGuard");
-            string url = DesktopFeedUrl + DesktopFeedChannel + ".yml";
-            string yml = await http.GetStringAsync(url);
-            return ParseDesktopFeed(yml);
+            var candidates = new List<string> { feedUrl + channel + ".yml" };
+            if (!channel.Equals(DesktopFeedChannel, StringComparison.OrdinalIgnoreCase))
+                candidates.Add(feedUrl + DesktopFeedChannel + ".yml");
+            foreach (var url in candidates)
+            {
+                try
+                {
+                    string yml = await http.GetStringAsync(url);
+                    var parsed = ParseDesktopFeed(yml);
+                    if (parsed != null) return parsed;
+                }
+                catch { /* 主渠道不可用时回退 stable.yml */ }
+            }
+            return null;
         }
         catch (Exception ex)
         {

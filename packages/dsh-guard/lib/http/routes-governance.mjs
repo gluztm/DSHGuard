@@ -1,7 +1,8 @@
-import { BLUEPRINT_SECTIONS, SYNC_SECTIONS, applyBlueprintImport, approveAndExecuteChangePlan, cancelChangePlan, createChangePlan, createEscalationTicket, executeStorageCleanup, exportSanitizedBlueprint, inspectLogRadar, inspectModelRouting, inspectProfileDiff, inspectSecurityBaseline, inspectStorageHygiene, listChangePlans, listEscalationTickets, normalizeProfileTarget, planBlueprintImport, readHealthSummaryProjection, resolveDshHome, restoreRecycleBatch, suggestEscalationTickets, syncProfileSections, toggleModelEntry, tuneProviderRouting, updateEscalationTicket, writeHealthSummaryProjection } from '../inspector.mjs'
+import { BLUEPRINT_SECTIONS, SYNC_SECTIONS, applyBlueprintImport, approveAndExecuteChangePlan, cancelChangePlan, createChangePlan, createEscalationTicket, executeStorageCleanup, exportSanitizedBlueprint, inspectLogRadar, inspectModelRouting, inspectProfileDiff, inspectSecurityBaseline, inspectStorageHygiene, listChangePlans, listEscalationTickets, normalizeProfileTarget, normalizeUsageRange, planBlueprintImport, readHealthSummaryProjection, resolveDshHome, restoreRecycleBatch, suggestEscalationTickets, syncProfileSections, toggleModelEntry, tuneProviderRouting, updateEscalationTicket, writeHealthSummaryProjection } from '../inspector.mjs'
+import { createGuardPublicService } from '../chief-bridge.mjs'
 import { makeGetRoute, makePostRoute, resolveRouteTarget } from './helpers.mjs'
 
-export function buildGovernanceRoutes(ctx, hostProfile) {
+export function buildGovernanceRoutes(ctx, hostProfile, guardService = null) {
   return [
     makeGetRoute(ctx, '/profile-diff', async (searchParams) => {
       const source = resolveRouteTarget(searchParams.get('source'), hostProfile)
@@ -29,7 +30,7 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
       const keys = Array.isArray(body.keys)
         ? body.keys.map((k) => String(k || '').trim()).filter(Boolean)
         : undefined
-      return syncProfileSections(resolveDshHome(), {
+      const res = syncProfileSections(resolveDshHome(), {
         source,
         target,
         sections,
@@ -37,6 +38,8 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
         dryRun: body.dryRun === true,
         ctx,
       })
+      if (res && res.ok !== false && body.dryRun !== true) guardService?.invalidate('profile.sync')
+      return res
     }),
 
     makeGetRoute(ctx, '/storage', async () => {
@@ -48,11 +51,13 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
         ? body.buckets.map((b) => String(b || '').trim()).filter(Boolean)
         : undefined
       const minAgeDays = body.minAgeDays !== undefined ? Number(body.minAgeDays) : 0
-      return executeStorageCleanup(resolveDshHome(), {
+      const res = executeStorageCleanup(resolveDshHome(), {
         buckets,
         minAgeDays,
         dryRun: body.dryRun === true,
       })
+      if (res && res.ok !== false && body.dryRun !== true) guardService?.invalidate('storage.recycle')
+      return res
     }),
 
     makePostRoute(ctx, '/storage/restore', async (body) => {
@@ -77,7 +82,7 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
     makePostRoute(ctx, '/routing/model-toggle', async (body) => {
       const target = resolveRouteTarget(body.target, hostProfile)
       if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
-      return toggleModelEntry(resolveDshHome(), {
+      const res = toggleModelEntry(resolveDshHome(), {
         target,
         providerId: typeof body.providerId === 'string' ? body.providerId : '',
         modelId: typeof body.modelId === 'string' ? body.modelId : '',
@@ -85,12 +90,14 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
         dryRun: body.dryRun === true,
         ctx,
       })
+      if (res && res.ok !== false && body.dryRun !== true) guardService?.invalidate('routing.toggle')
+      return res
     }),
 
     makePostRoute(ctx, '/routing/tune', async (body) => {
       const target = resolveRouteTarget(body.target, hostProfile)
       if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
-      return tuneProviderRouting(resolveDshHome(), {
+      const res = tuneProviderRouting(resolveDshHome(), {
         target,
         providerId: typeof body.providerId === 'string' ? body.providerId : '',
         reasoning: body.reasoning,
@@ -98,6 +105,8 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
         dryRun: body.dryRun === true,
         ctx,
       })
+      if (res && res.ok !== false && body.dryRun !== true) guardService?.invalidate('routing.tune')
+      return res
     }),
 
     makeGetRoute(ctx, '/baseline', async (searchParams) => {
@@ -142,13 +151,15 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
         const sections = Array.isArray(body.sections)
           ? body.sections.filter((s) => BLUEPRINT_SECTIONS.includes(s))
           : undefined
-        return applyBlueprintImport(resolveDshHome(), body.blueprint, {
+        const res = applyBlueprintImport(resolveDshHome(), body.blueprint, {
           target,
           sections,
           overwrite: body.overwrite === true,
           dryRun: body.dryRun === true,
           ctx,
         })
+        if (res && res.ok !== false && body.dryRun !== true) guardService?.invalidate('blueprint.import')
+        return res
       },
       { maxBytes: 262144 },
     ),
@@ -171,10 +182,23 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
       return listChangePlans(resolveDshHome(), { status, limit })
     }),
 
+    makeGetRoute(ctx, '/contract/bridge', async (searchParams) => {
+      const target = resolveRouteTarget(searchParams.get('target'), hostProfile)
+      if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
+      const usageRange = normalizeUsageRange(searchParams.get('range') || '24h')
+      const force = searchParams.get('refresh') === '1' || searchParams.get('refresh') === 'true'
+      const svc = guardService || createGuardPublicService({ ctx, activeProfile: hostProfile })
+      return {
+        ok: true,
+        bridge: svc.getBridgeStatus(),
+        snapshot: svc.getSnapshot({ target, usageRange, force }),
+      }
+    }),
+
     makePostRoute(ctx, '/contract/plans/create', async (body) => {
       const target = resolveRouteTarget(body.target, hostProfile)
       if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
-      return createChangePlan(
+      const res = createChangePlan(
         resolveDshHome(),
         {
           operation: body.operation,
@@ -186,20 +210,26 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
         },
         { ctx },
       )
+      if (res && res.ok !== false) guardService?.invalidate('plan.create')
+      return res
     }),
 
     makePostRoute(ctx, '/contract/plans/approve', async (body) => {
-      return approveAndExecuteChangePlan(resolveDshHome(), body.planId, {
+      const res = approveAndExecuteChangePlan(resolveDshHome(), body.planId, {
         approvedBy: body.approvedBy || 'user',
         ctx,
       })
+      if (res && res.ok !== false) guardService?.invalidate('plan.approve')
+      return res
     }),
 
     makePostRoute(ctx, '/contract/plans/cancel', async (body) => {
-      return cancelChangePlan(resolveDshHome(), body.planId, {
+      const res = cancelChangePlan(resolveDshHome(), body.planId, {
         cancelledBy: body.cancelledBy || 'user',
         reason: body.reason,
       })
+      if (res && res.ok !== false) guardService?.invalidate('plan.cancel')
+      return res
     }),
 
     makeGetRoute(ctx, '/contract/tickets', async (searchParams) => {
@@ -216,7 +246,7 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
     }),
 
     makePostRoute(ctx, '/contract/tickets/create', async (body) => {
-      return createEscalationTicket(
+      const res = createEscalationTicket(
         resolveDshHome(),
         {
           category: body.category,
@@ -230,13 +260,17 @@ export function buildGovernanceRoutes(ctx, hostProfile) {
         },
         { ctx },
       )
+      if (res && res.ok !== false) guardService?.invalidate('ticket.create')
+      return res
     }),
 
     makePostRoute(ctx, '/contract/tickets/update', async (body) => {
-      return updateEscalationTicket(resolveDshHome(), body.ticketId, {
+      const res = updateEscalationTicket(resolveDshHome(), body.ticketId, {
         status: body.status,
         resolutionNote: body.resolutionNote,
       })
+      if (res && res.ok !== false) guardService?.invalidate('ticket.update')
+      return res
     }),
 
   ]

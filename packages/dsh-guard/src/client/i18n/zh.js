@@ -265,6 +265,11 @@ export const COPY_ZH = {
   opsContractSub: '面向主代理与原生桌面端的标准接口：同步 guard-state/health-summary.json 态势投影、审批 L1/L2 变更单，以及升级带外重型工单。',
   opsContractSyncBtn: '同步态势投影',
   opsContractSummaryLine: (ts) => (ts ? `最近投影：${ts}` : '态势投影将在读取或变更后自动同步。'),
+  opsChiefBridgeOnBadge: 'dsh-chief 已联动',
+  opsChiefBridgeOffBadge: 'dsh-chief 待连接',
+  opsChiefBridgeConnectedLine: (ts) =>
+    `dsh-chief.extension/v1 · Pipe A 就绪${ts ? ` · 最近采集 ${ts}` : ''}`,
+  opsChiefBridgeStandbyLine: '未检测到 dsh-chief，仍对外提供 dshGuard 服务与磁盘投影。',
   opsContractPlansTitle: 'L1 / L2 变更单审批队列',
   opsContractNewPlanBtn: '发起变更单',
   opsContractClosePlanBtn: '收起发起',

@@ -11,16 +11,16 @@
 [![Latest Release](https://img.shields.io/github/v/release/gluztm/DSHGuard?style=flat-square&color=2563EB&label=Release)](https://github.com/gluztm/DSHGuard/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/gluztm/DSHGuard/releases/latest)
 [![Dual Track](https://img.shields.io/badge/DSH%20Targets-Web%20%2B%20Desktop%20Dual--Track-16A34A?style=flat-square)](#why-an-out-of-band-supervisor--companion-plugin)
-[![SelfTest](https://img.shields.io/badge/SelfTest-1195%20Passed-22C55E?style=flat-square)](#contributing)
+[![SelfTest](https://img.shields.io/badge/SelfTest-1199%20Passed-22C55E?style=flat-square)](#contributing)
 [![License](https://img.shields.io/github/license/gluztm/DSHGuard?style=flat-square&color=64748B)](LICENSE)
 
 <br />
 
-**[📥 Download Windows Installer (2.5.0 · Non-Admin · In-App Hot-Update)](https://github.com/gluztm/DSHGuard/releases/latest)**
+**[📥 Download Windows Installer (2.5.1 · Non-Admin · In-App Hot-Update)](https://github.com/gluztm/DSHGuard/releases/latest)**
 &nbsp;&nbsp;·&nbsp;&nbsp;
 **[🧩 Install Companion DSH Plugin `@gluztm/dsh-guard`](packages/dsh-guard/README.en.md)**
 <br />
-<sub><b>2.5.0 Official Release is Live</b>: Seamless In-App Hot Update (`DSHGuard-Portable-2.5.0.zip`) · 5-Node Smart GitHub Routing · Local DSH-Only Usage & Interactive Bar Distribution Hub · Modular Architecture & Companion `@gluztm/dsh-guard` v2.8.0.</sub>
+<sub><b>2.5.1 Release Ready</b>: Full DSH 0.3.x / 0.4.x compatibility (verified 0.4.0-rc.1 · <code>stable</code> desktop feed / Node &gt;=24.22.3 / 3-gen HTTP auth) · Seamless In-App Hot Update · 5-Node Smart GitHub Routing · Local DSH-Only Usage Hub · Companion <code>@gluztm/dsh-guard</code> v2.9.0 with <code>dsh-chief 4.0</code> bridge.</sub>
 
 </div>
 

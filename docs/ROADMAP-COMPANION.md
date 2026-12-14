@@ -69,3 +69,25 @@
    - 上层协调者（如 `dsh-chief`）可直接调用 **L0 只读工具** 感知底座瓶颈（例如在开启高强度任务前先检查所需 MCP 是否存活、当前上下文是否过载）；
    - 需要执行 **L1/L2 底座变更**（支持 `scene-apply`、`toggle-entry`、`mcp-timeout`、`routing-toggle-model`、`routing-tune`、`snapshot-restore`、`storage-recycle`、`repair-links`）时，伴生插件先行 Dry-Run 并持久化 `{ planId, summary, diffPreview, rollbackSnapshotId }` 标准变更单（支持自动过期、防重复执行），可由人类在界面/CLI 审批确认，也可交由监督型 Agent 按契约协同编排。
 3. **带外重型动作双向工单升级（`~/.dsh/guard-state/tickets.json`）**：对于必须进程外处理的动作（`process-unlock`、`cold-package-op`、`vault-dpapi`、`runtime-upgrade`、`host-restart`），伴生插件支持 L0 智能建议与脱敏去重工单建单，由用户或原生桌面端（`DSHGuard.exe`）接力闭环。
+
+---
+
+### Phase 5（v2.8.0 · 已完成落地）：DSH 专属本机用量与成本看板 · 模块化拆分 · npm OIDC 上线
+聚焦“纯本地、零隐私泄漏地算清 DSH 每一笔 Token 与费用消耗，并把前后巨石文件拆清”：
+1. **纯 DSH 本地增量用量与计费引擎（`lib/usage/*`、`lib/pricing.mjs`）**：
+   - 仅增量索引 `~/.dsh/storages/session_projcache/sessions` 与 `.zst` 会话日志纯数值遥测（绝不读取正文与绝对路径），按项目与时间窗（`全部 / 30 天 / 7 天 / 24 小时`）切片，支持 USD/CNY 汇率切换、输入/输出/缓存读写分档与峰谷计费，并与桌面守护壳 `2.5.0` 保持同一口径。
+2. **渐进式披露前端与 Flex 宿主自适配（`src/client/tabs/usage*.js`、`src/client/styles/*.js`）**：
+   - 落地 **4 维交互 KPI + 点击式互动柱状分布图（`Tokens / 成本 / 请求`、`24 时 / 7 天 / 30 天 / 12 周`）+ L0–L3 内联详情抽屉与分桶堆叠比例条 + 请求日志/供应商/模型明细**，去除界面中与主题无关的「西游记」提示文案。
+   - 修复 DSH 宿主弹性容器下的收缩态坍塌 bug（移除破坏父级 `auto` 宽度的 `container-type: inline-size`，改为显式宽度与 `[data-variant="dock"]` / `@media` 响应式规则）。
+3. **前后端全方位模块化重构与生产发布**：
+   - 前端拆分为 `src/client/*` 共 32 个模块并经 `tools/build-companion-client.mjs` 一键构建校验为 `lib/client.js`；后端拆分为 `lib/usage/*`、`lib/inspector/*`、`lib/http/*`、`lib/agent/*`，累计 42 条鉴权 HTTP 路由、17 个 Agent 工具；
+   - 同步更新配套桌面端下载直链到 `DSHGuard 2.5.0`，通过 `smoke.mjs`、`smoke-http-tools.mjs`、`dsh-trust-check@0.2.1`（`score=33` 零红线）与 npm OIDC + SLSA Provenance 正式发布至 `registry.npmjs.org`（`latest: 2.8.0`）及 `npmmirror`。
+
+---
+
+### Phase 6（v2.9.0 · 已完成本地封板与预打包，待正式推送发版）
+> 完整双端下一阶段规划已沉淀至总计划书 [PLAN-DSHGuard-2.5.0-and-Next.md](PLAN-DSHGuard-2.5.0-and-Next.md)。核心落地与后续方向包括：
+- **外部监督插件双向联动（`v2.9.0` 已封板）**：新增 `lib/chief-bridge.mjs`（提供 `dshGuard` / `dsh-guard.service/v1` 服务并与 `dsh-chief.extension/v1` 双向零耦合桥接：注册 `dsh-guard` 卫星、Pipe A `dsh-guard:status` 态势采集、事件联动与 `GET /api/dsh-guard/contract/bridge`）、前端 `src/client/chief-slot.js`（`dshGuardUi` + `chief.settings.extensions` Child Slot 实时态势卡片，在 `dsh-chief 4.0` 中位于专家模式设置与 DIY 工坊），并完成与真实 `dsh-chief 4.0` `createChiefExtensionBus` 的正/逆序双序联调验证；
+- **DSH `0.3.x / 0.4.x` 全链路兼容升级（`v2.9.0` 已封板）**：放宽 `package.json` 兼容区间至 `<0.5.0-0` / `<0.5.0`（已验证 `0.4.0-rc.1`）、全路由声明 `kind: 'exact'` / `auth: 'required'` 并兼容 `peer` / `connection.admit()` / `requestRejection()` 三代鉴权、补充 `sidebarRightTabs` HMR 幂等注册防护，并同步完成桌面壳 `2.5.1` 的 `stable` 更新源与 `Node >=24.22.3` 安装基线适配；
+- **双端费率与汇率配置协同（v2.10+ 候选）**：通过 `~/.dsh/guard-state/pricing-overrides.json` 同步伴生插件与桌面端的自定义模型费率与汇率；
+- **本地预算预警与脱敏账单导出（v2.10+ 候选）**：纯本地计算日/月预算提醒与脱敏 Markdown/CSV 账单导出。

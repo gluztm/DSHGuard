@@ -143,11 +143,12 @@ public static class GuardVersion
     /// 2.4.2 优化 @gluztm/dsh-guard 伴生插件体验并增强内置管理能力（插件/MCP 启停与自动前快照、断链修复、llm-pi-ai 与 .credentials.yaml 单向盲写、YAML/JSON 配置快照实时 SHA256 差异比对与白名单回滚），同时优化与独立桌面端的协同联动及各页签可折叠架构边界说明。
     /// 2.4.3 桌面端可靠性与 UI 体验升级：解决 git 源「最新提交」下载无响应长时间卡死并新增停滞熔断与「停止更新」入口；新增 profile 目录残留插件进程侦察与一键/自动解除占用；修复主窗 Win11 DWM 圆角与 WPF 边框半径错位重影；移除私人 Yomi 预设并将模型平台预设改为带专属矢量 Logo 的下拉列表。
     /// 2.5.0 桌面端体验与架构重大升级：新增本程序局内免安装包热更新（下载校验与原地替换）；修复 GitHub 多线智能选路（优先可靠直连与镜像回退，消除失灵卡顿）；新增仅统计 DSH 本机会话的「用量」中心（4 维可交互 KPI、点击式互动柱状分布图、L0–L3 渐进式披露、请求日志与峰谷/汇率计费、随窗口宽高同步缩放并移除西游记提示）；移除低频独立「日志」导航页；加固跨进程单实例托盘唤醒事件（DSHGuard-ShowWindowEvent）；完成前后端巨石文件模块化拆分。
+    /// 2.5.1 DSH 0.3.x / 0.4.x 全链路兼容升级（桌面端默认更新渠道收敛为 stable 并校验读取 resources/app-update.yml、支持 0.3.x / 0.4.x /stable/ 子目录直链并兼容 0.2.x 根路径回退、install-node.ps1 基线升至 Node.js >=24.22.3、新增 0.3.0 + 0.4.0 自检回归）与伴生插件 @gluztm/dsh-guard v2.9.0（dsh-chief 4.0 / dsh-chief.extension/v1 双向联动 + DSH 0.3.x / 0.4.x 兼容）。
     /// </remarks>
-    public const int Patch = 0;
+    public const int Patch = 1;
 
     /// <summary>交付批次计数：只做内部记账（日志/自检提示），不参与版本号。</summary>
-    public const int Batch = 178;
+    public const int Batch = 179;
 
     /// <summary>
     /// 本程序的代码仓库所有者（检测新版本时去这里看发行版）。

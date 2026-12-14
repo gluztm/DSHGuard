@@ -6,12 +6,14 @@ import zlib from 'node:zlib'
 import {
   apply,
   approveAndExecuteChangePlan,
+  attachChiefBridge,
   calcXiyoujiBooks,
   calculateRequestCost,
   cancelChangePlan,
   collectUsageStats,
   createChangePlan,
   createEscalationTicket,
+  createGuardPublicService,
   estimateModelCostUsd,
   isDeepSeekPeakAt,
   isLocalOrigin,
@@ -31,19 +33,27 @@ export async function runHttpToolsSmoke(fx) {
   const registeredCommands = []
   const registeredRoutes = []
   const disposerCallbacks = []
+  const providedServices = new Map()
   let mockRejection = 0
+  let mockConnectionOverride = null
   const runEffect = (fn) => {
     const cleanup = typeof fn === 'function' ? fn() : null
     if (typeof cleanup === 'function') disposerCallbacks.push(cleanup)
     return () => {}
   }
   const mockCtxBase = {
+    provide(svc, impl) {
+      providedServices.set(svc, impl)
+    },
     get(svc) {
       if (svc === 'connection') {
-        return { requestRejection: () => mockRejection }
+        return mockConnectionOverride || { requestRejection: () => mockRejection }
       }
       if (svc === 'loader' || svc === 'root') {
         throw new Error(`cannot get service "${svc}" without inject`)
+      }
+      if (providedServices.has(svc)) {
+        return providedServices.get(svc)
       }
       return null
     },
@@ -70,7 +80,7 @@ export async function runHttpToolsSmoke(fx) {
   }
   const mockCtx = new Proxy(mockCtxBase, {
     get(target, prop) {
-      if (prop === 'get' || prop === 'inject' || prop === 'effect') return target[prop]
+      if (prop === 'get' || prop === 'inject' || prop === 'effect' || prop === 'provide') return target[prop]
       throw new Error(`cannot get property "${String(prop)}" without inject`)
     },
   })
@@ -114,6 +124,7 @@ export async function runHttpToolsSmoke(fx) {
       '/api/dsh-guard/blueprint/export',
       '/api/dsh-guard/blueprint/import',
       '/api/dsh-guard/blueprint/preview',
+      '/api/dsh-guard/contract/bridge',
       '/api/dsh-guard/contract/plans',
       '/api/dsh-guard/contract/plans/approve',
       '/api/dsh-guard/contract/plans/cancel',
@@ -155,7 +166,16 @@ export async function runHttpToolsSmoke(fx) {
     ],
   )
 
-  function invokeMockHttp(routePath, method = 'GET', jsonBody = undefined) {
+  // Verify DSH 0.3/0.4 WebRoute metadata on all 43 routes + package compatibility range
+  for (const r of registeredRoutes) {
+    assert.equal(r.kind, 'exact', `${r.path} must declare kind: 'exact'`)
+    assert.equal(r.auth, 'required', `${r.path} must declare auth: 'required'`)
+  }
+  const pkgManifest = JSON.parse(readFileSync(join(fx.pkgRoot, 'package.json'), 'utf8'))
+  assert.ok(String(pkgManifest.dsh?.compatibility?.dsh || '').includes('<0.5.0-0'), 'dsh.compatibility.dsh must allow DSH 0.3.x / 0.4.x')
+  assert.ok(String(pkgManifest.peerDependencies?.['@deepseek-ai/dsh-tools'] || '').includes('<0.5.0'), 'peerDependencies dsh-tools must allow 0.3.x / 0.4.x')
+
+  function invokeMockHttp(routePath, method = 'GET', jsonBody = undefined, peer = undefined) {
     return new Promise((resolvePromise) => {
       const pathname = routePath.split('?')[0]
       const route = registeredRoutes.find((r) => r.path === pathname)
@@ -172,7 +192,7 @@ export async function runHttpToolsSmoke(fx) {
           resolvePromise({ statusCode: res.statusCode, headers, body, json: body ? JSON.parse(body) : null })
         },
       }
-      Promise.resolve(route.handler(req, res))
+      Promise.resolve(route.handler(req, res, peer))
       queueMicrotask(() => {
         if (jsonBody !== undefined) {
           req.emit('data', Buffer.from(JSON.stringify(jsonBody), 'utf8'))
@@ -251,7 +271,7 @@ export async function runHttpToolsSmoke(fx) {
     assert.equal(projStr.includes(secretToken), false, 'health-summary.json must never embed secrets')
     const projRead = readHealthSummaryProjection(dshHome)
     assert.equal(projRead.ok, true)
-    assert.equal(projRead.summary.companionVersion, '2.8.0')
+    assert.equal(projRead.summary.companionVersion, '2.9.0')
 
     const planCreated = createChangePlan(dshHome, {
       operation: 'scene-apply',
@@ -439,7 +459,7 @@ export async function runHttpToolsSmoke(fx) {
     const httpOverview = await invokeMockHttp('/api/dsh-guard/overview', 'GET')
     assert.equal(httpOverview.statusCode, 200)
     assert.equal(httpOverview.json.ok, true)
-    assert.equal(httpOverview.json.version, '2.8.0')
+    assert.equal(httpOverview.json.version, '2.9.0')
     assert.ok(httpOverview.json.contractSummary && typeof httpOverview.json.contractSummary.pendingPlans === 'number')
     assert.ok(httpOverview.json.routingSummary && httpOverview.json.routingSummary.providerCount === 1)
     assert.ok(httpOverview.json.baselineSummary && httpOverview.json.baselineSummary.posture)
@@ -627,9 +647,131 @@ export async function runHttpToolsSmoke(fx) {
     assert.equal(httpTicketUpdate.statusCode, 200)
     assert.equal(httpTicketUpdate.json.ticket.status, 'resolved')
 
+    // Verify standalone dshGuard public service & /contract/bridge HTTP endpoint (no dshChief attached)
+    const guardSvc = providedServices.get('dshGuard')
+    assert.ok(guardSvc, 'apply(ctx) must provide dshGuard public service')
+    assert.equal(guardSvc.apiVersion, 'dsh-guard.service/v1')
+    assert.equal(guardSvc.getBridgeStatus().connected, false)
+
+    const standaloneSnap = guardSvc.getSnapshot({ target: 'web', usageRange: '24h', force: true })
+    assert.equal(standaloneSnap.ok, true)
+    assert.equal(standaloneSnap.health.kind, 'dsh-guard-health-summary')
+    assert.equal(standaloneSnap.usage.ok, true)
+    const standaloneHealth = guardSvc.getHealthSummary({ target: 'web' })
+    assert.equal(standaloneHealth.kind, 'dsh-guard-health-summary')
+    const standaloneUsage = guardSvc.getUsageSummary({ range: '24h' })
+    assert.equal(standaloneUsage.ok, true)
+    const standaloneBrief = guardSvc.formatBriefForCoordinator({ target: 'web', usageRange: '24h' })
+    assert.ok(standaloneBrief.startsWith('[DSHGuard/web]'))
+    assert.ok(standaloneBrief.length <= 320, 'Coordinator brief must stay <= 320 chars')
+
+    const snapStr = JSON.stringify(standaloneSnap)
+    assert.ok(!snapStr.includes(secretToken) && !snapStr.includes(newKeyValue), 'dshGuard snapshot must not leak secrets')
+    assert.ok(!snapStr.includes(dshHome), 'dshGuard snapshot must not leak absolute dshHome path')
+    assert.ok(!standaloneBrief.includes(secretToken) && !standaloneBrief.includes(dshHome), 'brief must not leak secrets or paths')
+
+    const httpBridge = await invokeMockHttp('/api/dsh-guard/contract/bridge?target=web&range=24h&refresh=1', 'GET')
+    assert.equal(httpBridge.statusCode, 200)
+    assert.equal(httpBridge.json.ok, true)
+    assert.equal(httpBridge.json.bridge.connected, false)
+    assert.equal(httpBridge.json.snapshot.apiVersion, 'dsh-guard.service/v1')
+    assert.ok(!JSON.stringify(httpBridge.json).includes(secretToken))
+
+    // Verify forward & reverse order dsh-chief bridge attachment + Pipe A + events + invalidate + cleanup
+    for (const order of ['forward', 'reverse']) {
+      const satellites = new Map()
+      const providers = new Map()
+      const subscribers = new Map()
+      let invalidateExtCalls = 0
+      const pendingInjects = []
+      const cleanups = []
+      let chiefReady = order === 'forward'
+
+      const mockChief = {
+        apiVersion: 'dsh-chief.extension/v1',
+        registerSatellite(meta) {
+          satellites.set(meta.id, meta)
+          return { ok: true, id: meta.id, unregister: () => satellites.delete(meta.id) }
+        },
+        unregisterSatellite(id) {
+          satellites.delete(id)
+        },
+        registerContextProvider(spec) {
+          providers.set(spec.id, spec)
+          return () => providers.delete(spec.id)
+        },
+        invalidateExtContextCache() {
+          invalidateExtCalls += 1
+          return true
+        },
+        chiefEvents: {
+          subscribe(events, handler, opts) {
+            const key = `${opts?.satelliteId || 'sat'}:${subscribers.size}`
+            subscribers.set(key, { events: Array.isArray(events) ? events : [events], handler })
+            return () => subscribers.delete(key)
+          },
+        },
+      }
+
+      const bridgeCtx = {
+        effect(fn) {
+          const out = typeof fn === 'function' ? fn() : null
+          if (typeof out === 'function') cleanups.push(out)
+          return () => {}
+        },
+        inject(deps, cb) {
+          if (deps.includes('dshChief')) {
+            const run = () =>
+              cb({
+                dshChief: mockChief,
+                get: (k) => (k === 'dshChief' ? mockChief : null),
+                effect: bridgeCtx.effect,
+              })
+            if (chiefReady) run()
+            else pendingInjects.push(run)
+          }
+        },
+      }
+
+      const svc = createGuardPublicService({ ctx: bridgeCtx, activeProfile: 'web', cacheTtlMs: 30_000 })
+      const attached = attachChiefBridge({ ctx: bridgeCtx, guardService: svc, activeProfile: 'web' })
+      assert.equal(attached, true)
+
+      if (order === 'reverse') {
+        assert.equal(svc.getBridgeStatus().connected, false)
+        chiefReady = true
+        for (const fn of pendingInjects) fn()
+      }
+
+      assert.equal(svc.getBridgeStatus().connected, true, `${order}: bridge must connect`)
+      assert.ok(satellites.has('dsh-guard'), `${order}: dsh-guard satellite must register`)
+      assert.ok(providers.has('dsh-guard:status'), `${order}: Pipe A provider must register`)
+
+      const pipeOut = await providers.get('dsh-guard:status').collect({ sessionId: 's1' })
+      assert.ok(pipeOut && typeof pipeOut.text === 'string' && pipeOut.text.startsWith('[DSHGuard/web]'))
+      assert.ok(!pipeOut.text.includes(secretToken) && !pipeOut.text.includes(dshHome))
+      assert.ok(svc.getBridgeStatus().lastPipeACollectAt, `${order}: lastPipeACollectAt must record`)
+
+      svc.invalidate('smoke-test')
+      assert.equal(invalidateExtCalls, 1, `${order}: guard invalidate must notify chief invalidateExtContextCache`)
+
+      for (const sub of subscribers.values()) {
+        sub.handler({ sessionId: 's1' }, { type: 'chief:session-compact' })
+      }
+      assert.equal(svc.getBridgeStatus().lastEventType, 'chief:session-compact')
+      assert.equal(invalidateExtCalls, 2, `${order}: chief event must trigger guard cache invalidation`)
+
+      for (const c of cleanups) c()
+      assert.equal(svc.getBridgeStatus().connected, false, `${order}: cleanup must disconnect bridge`)
+      assert.equal(satellites.size, 0, `${order}: cleanup must unregister satellite`)
+      assert.equal(providers.size, 0, `${order}: cleanup must unregister Pipe A provider`)
+      assert.equal(subscribers.size, 0, `${order}: cleanup must unsubscribe chiefEvents`)
+    }
+
     mockRejection = 401
     for (const [protectedPath, method] of [
       ['/api/dsh-guard/overview', 'GET'],
+      ['/api/dsh-guard/contract/bridge', 'GET'],
       ['/api/dsh-guard/toggle-entry', 'POST'],
       ['/api/dsh-guard/credential-key', 'POST'],
       ['/api/dsh-guard/snapshots/restore-config', 'POST'],
@@ -668,6 +810,43 @@ export async function runHttpToolsSmoke(fx) {
       assert.equal(denied.statusCode, 401, `${protectedPath} must enforce 401 auth gate`)
     }
     mockRejection = 0
+
+    // Verify DSH 0.3.0 peer injection & connection.admit() auth path
+    const peerOwnerOk = await invokeMockHttp('/api/dsh-guard/contract/bridge', 'GET', undefined, {
+      principal: { kind: 'owner' },
+      signal: { aborted: false },
+    })
+    assert.equal(peerOwnerOk.statusCode, 200)
+
+    const peerAborted401 = await invokeMockHttp('/api/dsh-guard/contract/bridge', 'GET', undefined, {
+      principal: { kind: 'owner' },
+      signal: { aborted: true },
+    })
+    assert.equal(peerAborted401.statusCode, 401)
+
+    const peerGuest403 = await invokeMockHttp('/api/dsh-guard/overview', 'GET', undefined, {
+      principal: { kind: 'guest' },
+      signal: { aborted: false },
+    })
+    assert.equal(peerGuest403.statusCode, 403)
+
+    let admitResult = { peer: { principal: { kind: 'owner' }, signal: { aborted: false } } }
+    mockConnectionOverride = { admit: () => admitResult }
+    const admitOwner = await invokeMockHttp('/api/dsh-guard/contract/bridge', 'GET')
+    assert.equal(admitOwner.statusCode, 200)
+
+    admitResult = { rejection: 401 }
+    const admitRej401 = await invokeMockHttp('/api/dsh-guard/contract/bridge', 'GET')
+    assert.equal(admitRej401.statusCode, 401)
+
+    admitResult = { rejection: 403 }
+    const admitRej403 = await invokeMockHttp('/api/dsh-guard/overview', 'GET')
+    assert.equal(admitRej403.statusCode, 403)
+
+    admitResult = { peer: { principal: { kind: 'guest' }, signal: { aborted: false } } }
+    const admitGuest403 = await invokeMockHttp('/api/dsh-guard/contract/bridge', 'GET')
+    assert.equal(admitGuest403.statusCode, 403)
+    mockConnectionOverride = null
   } finally {
     if (prevDshHome === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = prevDshHome

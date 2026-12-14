@@ -11,16 +11,16 @@
 [![Latest Release](https://img.shields.io/github/v/release/gluztm/DSHGuard?style=flat-square&color=2563EB&label=Release)](https://github.com/gluztm/DSHGuard/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://github.com/gluztm/DSHGuard/releases/latest)
 [![Dual Track](https://img.shields.io/badge/DSH%20Targets-Web%20%2B%20Desktop%20%E5%8F%8C%E8%BD%A8-16A34A?style=flat-square)](#核心定位为什么需要进程外守护壳)
-[![SelfTest](https://img.shields.io/badge/SelfTest-1195%20Passed-22C55E?style=flat-square)](#想提交贡献)
+[![SelfTest](https://img.shields.io/badge/SelfTest-1199%20Passed-22C55E?style=flat-square)](#想提交贡献)
 [![License](https://img.shields.io/github/license/gluztm/DSHGuard?style=flat-square&color=64748B)](LICENSE)
 
 <br />
 
-**[📥 下载最新 Windows 安装包（2.5.0 · 免管理员 · 支持局内热更新）](https://github.com/gluztm/DSHGuard/releases/latest)**
+**[📥 下载最新 Windows 安装包（2.5.1 · 免管理员 · 支持局内热更新）](https://github.com/gluztm/DSHGuard/releases/latest)**
 &nbsp;&nbsp;·&nbsp;&nbsp;
 **[🧩 安装官方伴生 DSH 插件 `@gluztm/dsh-guard`](packages/dsh-guard/README.md)**
 <br />
-<sub><b>2.5.0 正式版已发布</b>：局内免向导热更新 · GitHub 5 节点智能选路与测速冷却 · DSH 专属用量与互动柱状图/请求日志/成本中心 · 模块化重构 · 跨平台伴生插件 `@gluztm/dsh-guard`（v2.8.0）。</sub>
+<sub><b>2.5.1 正式版已就绪</b>：全链路兼容 DSH 0.3.x / 0.4.x（已验证 0.4.0-rc.1 · <code>stable</code> 更新源 / Node &gt;=24.22.3 基线 / 三代鉴权）· 局内热更新 · GitHub 5 节点选路 · DSH 专属用量中心 · 跨平台伴生插件 <code>@gluztm/dsh-guard</code>（v2.9.0，支持 <code>dsh-chief 4.0</code> 双向联动）。</sub>
 
 </div>
 

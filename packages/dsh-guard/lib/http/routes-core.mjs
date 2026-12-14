@@ -1,12 +1,14 @@
 import { BUILTIN_SCENES, INSTALLER_URL, PACKAGE_VERSION, RELEASE_URL, REPO_URL, applyScene, createSnapshot, deleteCustomScene, inspectHealth, inspectLogRadar, inspectModelRouting, inspectSecurityBaseline, inspectSnapshots, listScenes, loadCustomScenes, locateGuardInstallation, openGuard, pinSnapshot, previewSceneApply, probeMcpServers, repairBrokenModuleLinks, resolveDshHome, restoreSnapshotConfig, saveCustomScene, togglePatchEntry, toggleSkillVisibility, updateMcpTimeout, upsertCredentialKey, writeHealthSummaryProjection } from '../inspector.mjs'
 import { API_BASE, isRequestAllowed, makeGetRoute, makePostRoute, resolveRouteTarget, sendJson } from './helpers.mjs'
 
-export function buildCoreRoutes(ctx, hostProfile) {
+export function buildCoreRoutes(ctx, hostProfile, guardService = null) {
   return [
     {
+      kind: 'exact',
+      auth: 'required',
       path: `${API_BASE}/overview`,
-      handler: async (req, res) => {
-        if (!isRequestAllowed(ctx, req, res)) return
+      handler: async (req, res, peer) => {
+        if (!isRequestAllowed(ctx, req, res, peer)) return
         const method = String((req && req.method) || 'GET').toUpperCase()
         if (method !== 'GET' && method !== 'HEAD') {
           sendJson(res, 405, { ok: false, error: 'method_not_allowed' })
@@ -63,6 +65,7 @@ export function buildCoreRoutes(ctx, hostProfile) {
               passCount: baseline.counts.pass,
             },
             contractSummary,
+            chiefBridge: guardService ? guardService.getBridgeStatus() : null,
             health,
             snapshots,
             checkedAt: Date.now(),
@@ -94,7 +97,9 @@ export function buildCoreRoutes(ctx, hostProfile) {
 
     makePostRoute(ctx, '/snapshots/restore-config', async (body) => {
       const snapshotId = typeof body.snapshotId === 'string' ? body.snapshotId.trim() : ''
-      return restoreSnapshotConfig(resolveDshHome(), locateGuardInstallation(), snapshotId)
+      const res = restoreSnapshotConfig(resolveDshHome(), locateGuardInstallation(), snapshotId)
+      if (res && res.ok !== false) guardService?.invalidate('snapshots.restore')
+      return res
     }),
 
     makePostRoute(ctx, '/snapshots/pin', async (body) => {
@@ -109,13 +114,17 @@ export function buildCoreRoutes(ctx, hostProfile) {
       if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
       const id = typeof body.id === 'string' ? body.id.trim() : ''
       const disabled = Boolean(body.disabled)
-      return togglePatchEntry(resolveDshHome(), target, id, disabled, locateGuardInstallation())
+      const res = togglePatchEntry(resolveDshHome(), target, id, disabled, locateGuardInstallation())
+      if (res && res.ok !== false) guardService?.invalidate('entry.toggle')
+      return res
     }),
 
     makePostRoute(ctx, '/repair-links', async (body) => {
       const target = resolveRouteTarget(body.target, hostProfile)
       if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
-      return repairBrokenModuleLinks(resolveDshHome(), target)
+      const res = repairBrokenModuleLinks(resolveDshHome(), target)
+      if (res && res.ok !== false) guardService?.invalidate('links.repair')
+      return res
     }),
 
     makePostRoute(ctx, '/mcp/probe', async (body) => {
@@ -129,7 +138,9 @@ export function buildCoreRoutes(ctx, hostProfile) {
       const target = resolveRouteTarget(body.target, hostProfile)
       if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
       const id = typeof body.id === 'string' ? body.id.trim() : ''
-      return updateMcpTimeout(resolveDshHome(), target, id, body.timeoutMs, locateGuardInstallation())
+      const res = updateMcpTimeout(resolveDshHome(), target, id, body.timeoutMs, locateGuardInstallation())
+      if (res && res.ok !== false) guardService?.invalidate('mcp.timeout')
+      return res
     }),
 
     makePostRoute(ctx, '/skills/toggle', async (body) => {
@@ -138,7 +149,9 @@ export function buildCoreRoutes(ctx, hostProfile) {
       if (typeof body.modelVisible === 'boolean') changes.modelVisible = body.modelVisible
       if (typeof body.userInvocable === 'boolean') changes.userInvocable = body.userInvocable
       const expectedFingerprint = typeof body.fingerprint === 'string' ? body.fingerprint : undefined
-      return toggleSkillVisibility(resolveDshHome(), skillId, changes, { expectedFingerprint, activeProfile: hostProfile })
+      const res = toggleSkillVisibility(resolveDshHome(), skillId, changes, { expectedFingerprint, activeProfile: hostProfile })
+      if (res && res.ok !== false) guardService?.invalidate('skills.toggle')
+      return res
     }),
 
     makePostRoute(ctx, '/credential-key', async (body) => {
@@ -171,12 +184,14 @@ export function buildCoreRoutes(ctx, hostProfile) {
       const target = resolveRouteTarget(body.target, hostProfile)
       if (!target) return { ok: false, error: '仅支持 web 或 desktop 档案' }
       const sceneId = typeof body.sceneId === 'string' ? body.sceneId.trim() : ''
-      return applyScene(resolveDshHome(), sceneId, {
+      const res = applyScene(resolveDshHome(), sceneId, {
         target,
         dryRun: body.dryRun === true,
         guard: locateGuardInstallation(),
         ctx,
       })
+      if (res && res.ok !== false && body.dryRun !== true) guardService?.invalidate('scenes.apply')
+      return res
     }),
 
     makePostRoute(ctx, '/scenes/save', async (body) => {
